@@ -1,0 +1,1849 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15803D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="시장말 계산기">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>시장말 계산기</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #0F2145;
+  --bg-top: #EAF2FF;
+  --bg-mid: #F5F8FF;
+  --bg-bottom: #FFF6E9;
+  --line: #16306B;
+  --blue: #1B46C4;
+  --blue-dark: #1E3A8A;
+  --blue-bg: #DBEAFE;
+  --blue-border: #2563EB;
+  --radius: 20px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bottom) 100%);
+  color: var(--ink);
+  font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] { display: none !important; }
+button, input, textarea { font: inherit; }
+button {
+  cursor: pointer;
+  border: 0;
+  touch-action: manipulation;
+  transition: transform 90ms ease-out, background-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+button:active:not(:disabled) { transform: translateY(2px); }
+button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 4px solid #F59E0B;
+  outline-offset: 2px;
+}
+
+.app {
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 10px 12px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* 상단 제목 + 지우기 */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  min-height: 48px;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(28px, 9vw, 35px);
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-shadow: 0 1px 0 #FFFFFF;
+}
+.clear-btn {
+  flex: none;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 13px;
+  background: #E2E8F2;
+  border: 2px solid #93A4BF;
+  color: #1E293B;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #B6C3D6;
+}
+.clear-btn:active { box-shadow: 0 0 0 #B6C3D6; }
+
+/* ① 마이크 버튼 */
+.mic-btn {
+  width: 100%;
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: var(--blue);
+  border: 3px solid var(--blue-dark);
+  color: #FFFFFF;
+  font-size: clamp(23px, 6.9vw, 27px);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 0 #16307A;
+  text-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+.mic-btn:active { box-shadow: 0 1px 0 #16307A; }
+.mic-icon { font-size: 1.08em; line-height: 1; }
+.mic-btn.is-listening {
+  background: #A61B1B;
+  border-color: #7F1D1D;
+  box-shadow: 0 4px 0 #7F1D1D;
+  animation: micPulse 1.1s infinite;
+}
+@keyframes micPulse {
+  0% { box-shadow: 0 0 0 0 rgba(220,38,38,.55), 0 4px 0 #7F1D1D; }
+  70% { box-shadow: 0 0 0 14px rgba(220,38,38,0), 0 4px 0 #7F1D1D; }
+  100% { box-shadow: 0 0 0 0 rgba(220,38,38,0), 0 4px 0 #7F1D1D; }
+}
+
+.status {
+  margin: 5px 2px 0;
+  min-height: 24px;
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 700;
+  color: #3B4F73;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status.guide { color: #1E3A8A; }
+.status.listening { color: #A31919; font-weight: 800; }
+
+/* ② 입력칸 + 2×2 사칙연산 */
+.input-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+  height: 134px;
+}
+.expr-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 3px solid #4B65A0;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-size: 26px;
+  line-height: 1.3;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  resize: none;
+  overflow-y: auto;
+  caret-color: #1D4ED8;
+  box-shadow: inset 0 2px 4px rgba(15,33,69,.08);
+}
+.expr-input::placeholder { color: #50607A; font-weight: 700; }
+.expr-input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 4px rgba(37,99,235,.22), inset 0 2px 4px rgba(15,33,69,.08);
+}
+
+.ops {
+  flex: none;
+  width: 134px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+}
+.op-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1;
+  border: 3px solid currentColor;
+  box-shadow: 0 3px 0 rgba(15,33,69,.22);
+  padding: 0 0 2px;
+}
+.op-btn:active { box-shadow: 0 0 0 rgba(15,33,69,.22); }
+.op-btn[data-op="+"] { background: #DCFCE7; border-color: #15803D; color: #14532D; }
+.op-btn[data-op="-"] { background: #FFEDD5; border-color: #C2410C; color: #7C2D12; }
+.op-btn[data-op="×"] { background: #DBEAFE; border-color: #1D4ED8; color: #1E3A8A; }
+.op-btn[data-op="÷"] { background: #EDE9FE; border-color: #6D28D9; color: #4C1D95; }
+
+/* ③ 화살표 */
+.arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin: 3px 0;
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 900;
+  color: #16306B;
+}
+
+/* ④ 계산 금액 */
+.result-box {
+  background: var(--blue-bg);
+  border: 3px solid var(--blue-border);
+  border-radius: 22px;
+  padding: 12px 18px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow: 0 3px 0 rgba(37,99,235,.25);
+}
+.result-label {
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 900;
+  color: var(--blue-dark);
+  letter-spacing: -0.01em;
+}
+.result-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 1px;
+  line-height: 1.05;
+}
+.result-number {
+  font-size: clamp(42px, 12.4vw, 48px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: var(--blue-dark);
+  white-space: nowrap;
+}
+.result-unit {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--blue-dark);
+}
+.result-sub {
+  margin-top: 4px;
+  text-align: right;
+  font-size: 15px;
+  line-height: 21px;
+  font-weight: 700;
+  color: #253F6E;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 21px;
+}
+.result-box.is-empty .result-number,
+.result-box.is-empty .result-unit { color: #3D5887; }
+.result-box.is-error { background: #FEE2E2; border-color: #DC2626; box-shadow: 0 3px 0 rgba(220,38,38,.25); }
+.result-box.is-error .result-number,
+.result-box.is-error .result-unit { color: #8A1515; }
+.result-box.is-error .result-label { color: #8A1515; }
+.result-box.is-error .result-sub { color: #8A1515; }
+
+/* ⑤ 받은돈 */
+.block { margin-top: 12px; }
+.field-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 2px 6px;
+  font-size: 20px;
+  line-height: 1.25;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.field-label .dot { font-size: 22px; line-height: 1; }
+.field-label.is-received .dot { color: #C2410C; }
+.field-label.is-change .dot { color: #15803D; }
+.field-formula {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #36486B;
+  letter-spacing: -0.02em;
+}
+.received-wrap { position: relative; }
+.received-input {
+  display: block;
+  width: 100%;
+  height: 80px;
+  padding: 0 58px 0 16px;
+  border-radius: 20px;
+  border: 3px solid #C2410C;
+  background: #FFFFFF;
+  color: #0F2145;
+  font-size: clamp(34px, 10vw, 38px);
+  font-weight: 900;
+  text-align: right;
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 2px 4px rgba(15,33,69,.08), 0 3px 0 rgba(194,65,12,.25);
+}
+.received-input::placeholder { color: #50607A; }
+.received-input:focus {
+  outline: none;
+  border-color: #1D4ED8;
+  box-shadow: 0 0 0 4px rgba(37,99,235,.22), inset 0 2px 4px rgba(15,33,69,.08);
+}
+.received-unit {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 26px;
+  font-weight: 900;
+  color: #44506A;
+  pointer-events: none;
+}
+
+/* ⑥ 내줄돈 */
+.change-box {
+  min-height: 96px;
+  padding: 4px 16px;
+  border-radius: 22px;
+  border: 3px solid #CBD5E1;
+  background: #F1F5F9;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+  line-height: 1.05;
+  box-shadow: 0 3px 0 rgba(71,85,105,.18);
+}
+.change-main {
+  font-size: clamp(42px, 12.4vw, 48px);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  color: #5B6B84;
+  white-space: nowrap;
+}
+.change-tag {
+  font-size: 24px;
+  font-weight: 900;
+  color: inherit;
+  white-space: nowrap;
+}
+.change-box.is-idle { background: #F1F5F9; border-color: #B8C4D6; }
+.change-box.is-idle .change-main { color: #4A5A75; }
+.change-box.is-positive { background: #D1FAE5; border-color: #059669; box-shadow: 0 3px 0 rgba(5,150,105,.3); }
+.change-box.is-positive .change-main { color: #054D39; }
+.change-box.is-zero { background: #DBEAFE; border-color: #2563EB; box-shadow: 0 3px 0 rgba(37,99,235,.25); }
+.change-box.is-zero .change-main { color: #1E3A8A; }
+.change-box.is-zero .change-tag { color: #1E3A8A; }
+.change-box.is-negative { background: #FEE2E2; border-color: #DC2626; box-shadow: 0 3px 0 rgba(220,38,38,.25); }
+.change-box.is-negative .change-main { color: #8A1515; }
+.change-box.is-note { align-items: center; justify-content: center; }
+.change-box.is-note .change-main { font-size: 20px; font-weight: 800; color: #3F4D63; letter-spacing: -0.02em; }
+
+@media (max-width: 359px) {
+  .ops { width: 122px; }
+  .input-row { height: 124px; }
+  .op-btn { font-size: 30px; }
+  .result-number, .change-main { font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-btn.is-listening { animation: none; }
+  button { transition: none; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <h1>시장말 계산기</h1>
+    <button type="button" id="clearBtn" class="clear-btn" aria-label="입력 지우기">지우기</button>
+  </header>
+
+  <button type="button" id="micBtn" class="mic-btn" aria-pressed="false">
+    <span class="mic-icon" id="micIcon" aria-hidden="true">🎤</span>
+    <span id="micLabel">마이크 말하기</span>
+  </button>
+  <p id="statusText" class="status" role="status" aria-live="polite"></p>
+
+  <div class="input-row">
+    <textarea id="exprInput" class="expr-input" rows="2" placeholder="3000+5000" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="계산할 말이나 숫자식 입력"></textarea>
+    <div class="ops" role="group" aria-label="사칙연산">
+      <button type="button" class="op-btn" data-op="+" aria-label="더하기">+</button>
+      <button type="button" class="op-btn" data-op="-" aria-label="빼기">−</button>
+      <button type="button" class="op-btn" data-op="×" aria-label="곱하기">×</button>
+      <button type="button" class="op-btn" data-op="÷" aria-label="나누기">÷</button>
+    </div>
+  </div>
+
+  <div class="arrow" aria-hidden="true">↓</div>
+
+  <section id="resultBox" class="result-box is-empty" aria-label="계산 금액">
+    <div class="result-label">계산 금액</div>
+    <div class="result-line">
+      <span id="resultNumber" class="result-number">0</span>
+      <span id="resultUnit" class="result-unit">원</span>
+    </div>
+    <div id="resultSub" class="result-sub">말하거나 숫자를 적으면 바로 계산돼요</div>
+  </section>
+
+  <section class="block">
+    <label class="field-label is-received" for="receivedInput"><span class="dot" aria-hidden="true">•</span> 받은돈</label>
+    <div class="received-wrap">
+      <input id="receivedInput" class="received-input" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="받은돈">
+      <span class="received-unit" aria-hidden="true">원</span>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="field-label is-change"><span class="dot" aria-hidden="true">•</span> 내줄돈 <span class="field-formula">(받은돈 - 계산금액)</span></div>
+    <div id="changeBox" class="change-box is-idle" aria-live="polite">
+      <span id="changeMain" class="change-main">—</span>
+      <span id="changeTag" class="change-tag"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+// --- PARSER CORE START ---
+const MarketParser = (() => {
+  const K_DIGIT = '영공일이삼사오육륙칠팔구';
+  const K_SCALE = '십백천만';
+  const NUM_PATTERN = [
+    '\\d[\\d,]*(?:\\.\\d+)?(?:[' + K_SCALE + '](?:\\d[\\d,]*(?:\\.\\d+)?)?)*',
+    '(?:[' + K_DIGIT + ']?[' + K_SCALE + '])+[' + K_DIGIT + ']?',
+    '[' + K_DIGIT + ']',
+    '다섯|여섯|일곱|여덟|아홉|한|두|세|네|열|반'
+  ].join('|');
+  const UNIT_END = '(?=$|[\\s,.;:!?()]|으로|로서|로써|에서|에게|한테|까지|부터|처럼|보다|이라도|이라고|이라서|이라면|이므로|이지만|이든지|이든|이며|이에요|이에여|이어요|이야|이여|이요|이당|이란|이나|이랑|인지|인가|인데|이고|이면|이라|하고|만큼|정도|짜리|어치|쯤|로|면|에|은|는|이|가|을|를|도|만|과|와|랑|의|요|더|치|여|임|당)';
+  const MONEY_RE_SOURCE = '(' + NUM_PATTERN + ')\\s*원(?:\\s*(어치|짜리|치))?';
+  const WEIGHT_RE_SOURCE = '(' + NUM_PATTERN + ')\\s*(kg|g|근|관|냥|돈|되|말)(?:\\s*(반))?' + UNIT_END;
+  const COUNT_UNIT_SOURCE = '봉지|켤레|묶음|조각|접시|박스|숟가락|사발|국자|자루|포기|마리|병|개|통|판|줄|장|알|단|벌|줌|모';
+  const COUNT_RE_SOURCE = '(' + NUM_PATTERN + ')\\s*(' + COUNT_UNIT_SOURCE + ')(?:\\s*(반))?' + UNIT_END;
+
+  const SMALL_UNITS = { '십': 10, '백': 100, '천': 1000 };
+  const SINGLE_DIGITS = {
+    '영': 0, '공': 0, '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5,
+    '육': 6, '륙': 6, '칠': 7, '팔': 8, '구': 9
+  };
+  const NATIVE_WORDS = {
+    '다섯': '5', '여섯': '6', '일곱': '7', '여덟': '8', '아홉': '9',
+    '한': '1', '두': '2', '세': '3', '네': '4', '열': '10'
+  };
+  const UNIT_GRAMS = { 'kg': 1000, 'g': 1, '관': 3750, '냥': 37.5, '돈': 3.75, '되': 800, '말': 8000 };
+
+  const KNOWN_PRODUCTS = [
+    '방울토마토', '고춧가루', '고추가루', '삼겹살', '돼지고기', '소고기',
+    '닭고기', '콩나물', '복숭아', '시금치', '고구마', '토마토', '한우',
+    '배추', '마늘', '감자', '양파', '딸기', '포도', '사과', '참외', '수박',
+    '오이', '당근', '깻잎', '대파', '쪽파', '상추', '버섯', '멸치', '참깨',
+    '들깨', '생선', '바나나', '귤', '감귤', '무', '깨', '파'
+  ].sort((a, b) => b.length - a.length);
+
+  const VEG_400 = [
+    '방울토마토', '배추', '과일', '채소', '딸기', '포도', '사과', '복숭아',
+    '수박', '참외', '토마토', '감자', '고구마', '양파', '오이', '당근',
+    '호박', '버섯', '시금치', '상추', '콩나물', '숙주', '깻잎', '대파',
+    '쪽파', '마늘종', '바나나', '귤', '감귤', '양배추', '브로콜리',
+    '파프리카', '미나리', '부추', '열무', '무', '파'
+  ];
+  const MEAT_600 = [
+    '고춧가루', '고추가루', '고추', '마늘', '참깨', '들깨', '깨', '고기',
+    '삼겹살', '소고기', '돼지고기', '한우', '목살', '앞다리', '뒷다리',
+    '닭', '생선', '멸치', '양념', '견과', '땅콩'
+  ];
+
+  const PARTICLES = '(?:으로|이라|이고|부터|까지|에게|한테|가|이|은|는|을|를|의|에|도|만|과|와|랑|로|면|요|쯤)';
+
+  function normalizeForMatch(value) {
+    return String(value || '').toLowerCase().replace(/[^가-힣a-z0-9]/g, '');
+  }
+
+  function normalizeText(value) {
+    return String(value || '')
+      .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/，/g, ',')
+      .toLowerCase()
+      .replace(/킬로\s*그램|키로\s*그램/g, 'kg')
+      .replace(/킬로그램|킬로그람|키로그램|키로그람/g, 'kg')
+      .replace(/그램|그람/g, 'g')
+      .replace(/킬로|키로/g, 'kg');
+  }
+
+  function parseNumToken(token) {
+    let s = String(token || '').replace(/[,\s]/g, '');
+    if (!s) return NaN;
+    if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
+
+    s = s.replace(/다섯|여섯|일곱|여덟|아홉|한|두|세|네|열/g, m => NATIVE_WORDS[m] || m);
+
+    let total = 0;
+    let section = 0;
+    let number = 0;
+    let saw = false;
+
+    for (let i = 0; i < s.length;) {
+      const ch = s[i];
+      if (/[0-9.]/.test(ch)) {
+        let j = i;
+        while (j < s.length && /[0-9.]/.test(s[j])) j++;
+        const val = Number(s.slice(i, j));
+        if (!Number.isFinite(val)) return NaN;
+        number = val;
+        saw = true;
+        i = j;
+        continue;
+      }
+      if (Object.prototype.hasOwnProperty.call(SINGLE_DIGITS, ch)) {
+        number = SINGLE_DIGITS[ch];
+        saw = true;
+        i++;
+        continue;
+      }
+      if (Object.prototype.hasOwnProperty.call(SMALL_UNITS, ch)) {
+        if (number === 0) number = 1;
+        section += number * SMALL_UNITS[ch];
+        number = 0;
+        saw = true;
+        i++;
+        continue;
+      }
+      if (ch === '만') {
+        const block = section + number;
+        total += (block === 0 ? 1 : block) * 10000;
+        section = 0;
+        number = 0;
+        saw = true;
+        i++;
+        continue;
+      }
+      if (ch === '반') {
+        number += 0.5;
+        saw = true;
+        i++;
+        continue;
+      }
+      return NaN;
+    }
+    return saw ? total + section + number : NaN;
+  }
+
+  function formatNumber(value, maxDecimals = 2) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '0';
+    const negative = n < 0 ? '-' : '';
+    const abs = Math.abs(n);
+    const factor = Math.pow(10, Math.max(0, maxDecimals));
+    const rounded = Math.round((abs + Number.EPSILON) * factor) / factor;
+    const fixed = rounded.toFixed(Math.max(0, maxDecimals));
+    const parts = fixed.split('.');
+    const integer = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const fraction = (parts[1] || '').replace(/0+$/, '');
+    return negative + integer + (fraction ? '.' + fraction : '');
+  }
+
+  function roundTo(value, step) {
+    return Math.round((Number(value) + Number.EPSILON) / step) * step;
+  }
+
+  function canonicalProductName(name) {
+    let cleaned = String(name || '').trim().replace(/\s+/g, ' ');
+    const compact = normalizeForMatch(cleaned);
+    if (!compact) return '';
+    if (compact === '고춧가루' || compact === '고추가루') return '고춧가루';
+    if (compact === '국산마늘' || compact === '국내산마늘') return '국산 마늘';
+    if (compact === '방울토마토') return '방울토마토';
+    return cleaned;
+  }
+
+  function recommendGeun(name) {
+    const n = normalizeForMatch(name);
+    if (!n) return null;
+    for (const word of VEG_400) {
+      const w = normalizeForMatch(word);
+      if (!w) continue;
+      if (n === w || n.includes(w)) return 400;
+      if (w.length === 1 && new RegExp('(?:^|.)' + w + PARTICLES + '$').test(String(name))) return 400;
+    }
+    for (const word of MEAT_600) {
+      const w = normalizeForMatch(word);
+      if (!w) continue;
+      if (n === w || n.includes(w)) return 600;
+    }
+    return null;
+  }
+
+  function cleanProductCandidate(candidate) {
+    const raw = String(candidate || '').trim().replace(/\s+/g, ' ');
+    if (!raw) return '';
+    const compact = normalizeForMatch(raw);
+    if (!compact) return '';
+
+    for (const word of KNOWN_PRODUCTS) {
+      const w = normalizeForMatch(word);
+      if (!w) continue;
+      if (compact === w) return canonicalProductName(word);
+      if (compact.startsWith(w)) {
+        const rest = compact.slice(w.length);
+        if (new RegExp('^' + PARTICLES + '$').test(rest)) return canonicalProductName(word);
+      }
+      if (compact.endsWith(w) && compact.length <= w.length + 4) {
+        return canonicalProductName(word);
+      }
+    }
+
+    let out = raw.replace(new RegExp(PARTICLES + '$'), '').trim();
+    if (!out && raw.length <= 2) out = raw;
+    return canonicalProductName(out || raw);
+  }
+
+  function productAliases(name) {
+    const raw = String(name || '').trim().replace(/\s+/g, ' ');
+    const out = new Set();
+    const add = value => {
+      const c = normalizeForMatch(value);
+      if (c.length >= 2) out.add(c);
+    };
+    add(raw);
+    const stripped = raw.replace(/^(?:국산|국내산|수입산|유기농|무농약|친환경|햇|생|특|상|1등급|최상)\s*/i, '').trim();
+    add(stripped);
+    const tokens = raw.split(/\s+/).filter(Boolean);
+    if (tokens.length > 1) add(tokens[tokens.length - 1]);
+    const c = normalizeForMatch(stripped || raw);
+    if (c.includes('고추') && c.includes('가루')) {
+      add('고춧가루');
+      add('고추가루');
+    }
+    return [...out];
+  }
+
+  function findSavedProduct(normText, products) {
+    const compactText = normalizeForMatch(normText);
+    if (!compactText) return null;
+    let best = null;
+    let bestScore = -1;
+    (products || []).forEach((product, index) => {
+      if (!product || !product.name) return;
+      for (const alias of productAliases(product.name)) {
+        const idx = compactText.indexOf(alias);
+        if (idx < 0) continue;
+        const score = alias.length * 1000 - idx * 4 - index;
+        if (score > bestScore) {
+          bestScore = score;
+          best = product;
+        }
+      }
+    });
+    return best;
+  }
+
+  function extractProductName(normText, firstEventStart) {
+    const prefix = normText.slice(0, typeof firstEventStart === 'number' ? firstEventStart : normText.length);
+    let cleaned = prefix
+      .replace(/혹시|잠깐|오늘|이거|그거|여기|손님|주세요|달라고|만큼|정도|경우|때|좀|줘요|줘/g, ' ')
+      .replace(/[0-9]+/g, ' ')
+      .replace(/[.,;:!?()]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const tokens = cleaned.split(/\s+/).filter(Boolean);
+    let candidate = tokens.length ? tokens[tokens.length - 1] : '';
+
+    if (candidate) {
+      const fromCandidate = cleanProductCandidate(candidate);
+      if (fromCandidate) return fromCandidate;
+    }
+
+    const compact = normalizeForMatch(normText);
+    for (const word of KNOWN_PRODUCTS) {
+      const w = normalizeForMatch(word);
+      if (w.length >= 2 && compact.includes(w)) return canonicalProductName(word);
+      if (w.length === 1 && new RegExp(w + PARTICLES).test(normText)) return canonicalProductName(word);
+    }
+    return '품목';
+  }
+
+  function collectMoneyEvents(norm) {
+    const re = new RegExp(MONEY_RE_SOURCE, 'gi');
+    const events = [];
+    let m;
+    while ((m = re.exec(norm)) !== null) {
+      const value = parseNumToken(m[1]);
+      if (!Number.isFinite(value) || value <= 0) continue;
+      events.push({
+        kind: 'money',
+        value,
+        suffix: (m[2] || '').toLowerCase(),
+        raw: m[0].trim(),
+        start: m.index,
+        end: re.lastIndex
+      });
+    }
+    return events;
+  }
+
+  function collectWeightEvents(norm) {
+    const re = new RegExp(WEIGHT_RE_SOURCE, 'gi');
+    const events = [];
+    let m;
+    while ((m = re.exec(norm)) !== null) {
+      const unit = (m[2] || '').toLowerCase();
+      let qty = parseNumToken(m[1]);
+      if (!Number.isFinite(qty) || qty <= 0) continue;
+      if (m[3] === '반') qty += 0.5;
+      events.push({
+        kind: 'weight',
+        qty,
+        unit,
+        grams: NaN,
+        raw: m[0].trim(),
+        start: m.index,
+        end: re.lastIndex
+      });
+    }
+    return events;
+  }
+
+  function collectCountEvents(norm) {
+    const re = new RegExp(COUNT_RE_SOURCE, 'gi');
+    const events = [];
+    let m;
+    while ((m = re.exec(norm)) !== null) {
+      const unit = m[2];
+      let qty = parseNumToken(m[1]);
+      if (!Number.isFinite(qty) || qty <= 0) continue;
+      if (m[3] === '반') qty += 0.5;
+      events.push({
+        kind: 'count',
+        qty,
+        unit,
+        raw: m[0].trim(),
+        start: m.index,
+        end: re.lastIndex
+      });
+    }
+    return events;
+  }
+
+  function splitClauses(text) {
+    const re = /인데요?|이면|근데|그런데|;|\n|,(?!\d)|\.(?=\s|$)/g;
+    const clauses = [];
+    let last = 0;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) clauses.push({ start: last, end: m.index, text: text.slice(last, m.index) });
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) clauses.push({ start: last, end: text.length, text: text.slice(last) });
+    if (!clauses.length) clauses.push({ start: 0, end: text.length, text });
+    return clauses;
+  }
+
+  function detectIntent(norm) {
+    const wantsWeight = /몇\s*(?:g|그램|그람|근|관|냥|돈|킬로|키로|kg)|몇\s*그램|무게|중량|그램(?:으로|을|이|만|정도)|얼마나\s*(?:줘|드려|드리|가야|사야|되는|돼|나와|나오)/.test(norm);
+    const wantsPrice = /얼마|가격|금액|값(?:이|은|을|으로)?|몇\s*원/.test(norm);
+    return { wantsWeight, wantsPrice };
+  }
+
+  function chooseTarget(remWeights, remMoneys, intent) {
+    if (!remWeights.length && !remMoneys.length) {
+      return { ok: false, message: '기준만 있고 찾을 값이 없어요. 예: 1근 7,000원인데 5,000원어치 몇 g?' };
+    }
+    if (remMoneys.length && !remWeights.length) return { ok: true, type: 'weight' };
+    if (remWeights.length && !remMoneys.length) return { ok: true, type: 'price' };
+    if (intent.wantsWeight && !intent.wantsPrice) return { ok: true, type: 'weight' };
+    if (intent.wantsPrice && !intent.wantsWeight) return { ok: true, type: 'price' };
+    if (remMoneys.some(m => m.suffix)) return { ok: true, type: 'weight' };
+    if (intent.wantsWeight) return { ok: true, type: 'weight' };
+    if (intent.wantsPrice) return { ok: true, type: 'price' };
+    return { ok: false, message: '금액과 중량 중 무엇을 구할지 알려 주세요. 예: “…몇 g” 또는 “…얼마”' };
+  }
+
+  function chooseTargetMoney(list) {
+    if (!list.length) return null;
+    return list.find(m => m.suffix) || list[0];
+  }
+
+  function chooseTargetWeight(list) {
+    if (!list.length) return null;
+    return list[0];
+  }
+
+  function closestWeight(weights, moneyEvent) {
+    if (!weights.length) return null;
+    let best = weights[0];
+    let bestDistance = Math.abs(best.start - moneyEvent.start);
+    for (let i = 1; i < weights.length; i++) {
+      const distance = Math.abs(weights[i].start - moneyEvent.start);
+      if (distance < bestDistance) {
+        best = weights[i];
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  function roundWeightForUnit(qty, unit, geunG, unitInfo) {
+    if (unit === '근') return qty * geunG;
+    if (unit === '되' && unitInfo && unitInfo.unitLabel === '1되') return qty * unitInfo.unitG;
+    if (unit === '말' && unitInfo && unitInfo.unitLabel === '1말') return qty * unitInfo.unitG;
+    return qty * (UNIT_GRAMS[unit] || 1);
+  }
+
+  function fromBases(params) {
+    const p = params || {};
+    const productName = String(p.productName || '품목').trim() || '품목';
+    const baseWeightG = Number(p.baseWeightG);
+    const basePrice = Number(p.basePrice);
+    if (!(baseWeightG > 0) || !(basePrice > 0)) {
+      return { ok: false, message: '금액과 중량은 0보다 커야 합니다.' };
+    }
+    const type = p.type === 'price' ? 'price' : 'weight';
+    let targetMoney = null;
+    let targetWeightG = null;
+    let value;
+    if (type === 'weight') {
+      targetMoney = Number(p.targetMoney);
+      if (!(targetMoney > 0)) return { ok: false, message: '고객이 낸 금액을 확인해 주세요.' };
+      value = (targetMoney / basePrice) * baseWeightG;
+    } else {
+      targetWeightG = Number(p.targetWeightG);
+      if (!(targetWeightG > 0)) return { ok: false, message: '원하는 중량을 확인해 주세요.' };
+      value = (targetWeightG / baseWeightG) * basePrice;
+    }
+    if (!Number.isFinite(value) || value <= 0) {
+      return { ok: false, message: '계산 값을 확인할 수 없어요. 숫자를 다시 확인해 주세요.' };
+    }
+
+    const unit = type === 'weight' ? 'g' : '원';
+    const mainValue = Math.round(value);
+    const mainText = formatNumber(mainValue, 0);
+    const exactText = formatNumber(value, 2) + unit;
+    const hasFraction = Math.abs(value - mainValue) > 0.005;
+    const exactLine = hasFraction
+      ? '정확히 ' + exactText + ' · 약 ' + mainText + unit
+      : '정확히 ' + exactText;
+
+    const context = type === 'weight'
+      ? productName + ' · ' + formatNumber(targetMoney, 0) + '원어치'
+      : productName + ' · ' + formatNumber(targetWeightG, 2) + 'g';
+    const modeLabel = type === 'weight' ? '금액 → 중량' : '중량 → 금액';
+    const formula = type === 'weight'
+      ? formatNumber(targetMoney, 0) + '원 ÷ ' + formatNumber(basePrice, 0) + '원 × ' + formatNumber(baseWeightG, 2) + 'g = ' + formatNumber(value, 2) + 'g'
+      : formatNumber(targetWeightG, 2) + 'g ÷ ' + formatNumber(baseWeightG, 2) + 'g × ' + formatNumber(basePrice, 0) + '원 = ' + formatNumber(value, 2) + '원';
+    const sayText = type === 'weight'
+      ? String(mainValue) + '그램 드리면 됩니다'
+      : String(mainValue) + '원입니다';
+    const summary = type === 'weight'
+      ? productName + ' · ' + formatNumber(targetMoney, 0) + '원 → ' + mainText + 'g'
+      : productName + ' · ' + formatNumber(targetWeightG, 2) + 'g → ' + mainText + '원';
+
+    const rounding = [];
+    if (type === 'weight') {
+      rounding.push({ label: '1g 단위 반올림', value: formatNumber(Math.round(value), 0) + 'g', active: true });
+      rounding.push({ label: '10g 단위 반올림', value: formatNumber(roundTo(value, 10), 0) + 'g', active: false });
+    } else {
+      rounding.push({ label: '1원 단위 반올림', value: formatNumber(Math.round(value), 0) + '원', active: true });
+      rounding.push({ label: '10원 단위 반올림', value: formatNumber(roundTo(value, 10), 0) + '원', active: false });
+      rounding.push({ label: '100원 단위 반올림', value: formatNumber(roundTo(value, 100), 0) + '원', active: false });
+    }
+
+    return {
+      ok: true,
+      type,
+      productName,
+      productId: p.productId || null,
+      geunG: Number(p.geunG) === 400 ? 400 : 600,
+      baseWeightG,
+      basePrice,
+      targetMoney,
+      targetWeightG,
+      value,
+      mainValue,
+      mainText,
+      unit,
+      exactLine,
+      context,
+      modeLabel,
+      formula,
+      sayText,
+      summary,
+      rounding,
+      input: p.input || ''
+    };
+  }
+
+  function parseCountCase(ctx) {
+    const counts = ctx.counts || [];
+    const moneys = ctx.moneys || [];
+    const weights = ctx.weights || [];
+    if (counts.length < 2 || moneys.length !== 1 || weights.length) return null;
+    const askRe = /얼마|가격|금액|값|몇\s*원|주세요|주세여|줘|할게|해줘|줘야|주면|드리면|드려요/;
+    if (!ctx.intent.wantsPrice && !askRe.test(ctx.text)) return null;
+    const basePriceEv = moneys[0];
+    const baseCountEv = closestWeight(counts, basePriceEv);
+    const rest = counts.filter(c => c !== baseCountEv);
+    if (!baseCountEv || !rest.length) return null;
+    const targetCountEv = rest[0];
+    const basePrice = Number(basePriceEv.value);
+    const baseQty = Number(baseCountEv.qty);
+    const targetQty = Number(targetCountEv.qty);
+    if (!(basePrice > 0) || !(baseQty > 0) || !(targetQty > 0)) return null;
+    const value = (targetQty / baseQty) * basePrice;
+    if (!Number.isFinite(value) || value <= 0) return null;
+    const mainValue = Math.round(value);
+    const unit = '원';
+    const mainText = formatNumber(mainValue, 0);
+    const exactText = formatNumber(value, 2) + unit;
+    const hasFraction = Math.abs(value - mainValue) > 0.005;
+    const exactLine = hasFraction
+      ? '정확히 ' + exactText + ' · 약 ' + mainText + unit
+      : '정확히 ' + exactText;
+    const formula = formatNumber(targetQty, 2) + targetCountEv.unit + ' ÷ ' + formatNumber(baseQty, 2) + baseCountEv.unit + ' × ' + formatNumber(basePrice, 0) + '원 = ' + formatNumber(value, 2) + '원';
+    const summary = ctx.productName + ' · ' + formatNumber(targetQty, 2) + targetCountEv.unit + ' → ' + mainText + '원';
+    const rounding = [
+      { label: '1원 단위 반올림', value: mainText + '원', active: true },
+      { label: '10원 단위 반올림', value: formatNumber(roundTo(value, 10), 0) + '원', active: false },
+      { label: '100원 단위 반올림', value: formatNumber(roundTo(value, 100), 0) + '원', active: false }
+    ];
+    return {
+      ok: true,
+      type: 'price',
+      productName: ctx.productName,
+      productId: null,
+      geunG: ctx.geunG,
+      baseWeightG: null,
+      basePrice,
+      targetMoney: null,
+      targetWeightG: null,
+      value,
+      mainValue,
+      mainText,
+      unit,
+      exactLine,
+      context: ctx.productName + ' · ' + formatNumber(targetQty, 2) + targetCountEv.unit,
+      modeLabel: '개수 → 금액',
+      formula,
+      sayText: String(mainValue) + '원입니다',
+      summary,
+      rounding,
+      input: ctx.text
+    };
+  }
+
+  function parse(raw, options) {
+    const opts = options || {};
+    const text = String(raw || '').trim();
+    if (!text) return { ok: false, message: '계산할 문장을 적어 주세요.' };
+
+    const norm = normalizeText(text);
+    const weights = collectWeightEvents(norm);
+    const counts = collectCountEvents(norm);
+    const moneys = collectMoneyEvents(norm);
+    const allEvents = weights.concat(counts, moneys).sort((a, b) => a.start - b.start);
+    if (!allEvents.length) {
+      return { ok: false, message: '금액이나 중량을 찾지 못했어요. 예: 고춧가루 1근에 7,000원인데 5,000원어치 몇 g?' };
+    }
+
+    const matched = findSavedProduct(norm, opts.products || []);
+    const firstEventStart = allEvents[0].start;
+    const productName = matched && matched.name
+      ? canonicalProductName(matched.name)
+      : extractProductName(norm, firstEventStart);
+
+    const recommended = matched && Number(matched.geunG)
+      ? Number(matched.geunG)
+      : recommendGeun(productName);
+    const currentGeun = Number(opts.currentGeun) === 400 ? 400 : 600;
+    const geunG = opts.basisMode === 'manual'
+      ? currentGeun
+      : (Number(recommended) === 400 || Number(recommended) === 600 ? Number(recommended) : currentGeun);
+    const matchedUnitLabelRaw = matched && matched.unitLabel ? String(matched.unitLabel).trim() : '';
+    const matchedHasCustomUnit = !!(matched && Number(matched.unitG) > 0 && matchedUnitLabelRaw && matchedUnitLabelRaw !== '1근');
+    const matchedUnitG = matchedHasCustomUnit ? Number(matched.unitG) : null;
+    const matchedUnitLabel = matchedHasCustomUnit ? matchedUnitLabelRaw : '1근';
+
+    weights.forEach(w => {
+      w.grams = roundWeightForUnit(w.qty, w.unit, geunG, matched
+        ? { unitLabel: matchedUnitLabel || '1근', unitG: matchedUnitG || geunG }
+        : null);
+    });
+    moneys.forEach(m => { m.id = m.start + ':money'; });
+    weights.forEach(w => { w.id = w.start + ':weight'; });
+
+    const clauses = splitClauses(norm);
+    const groups = clauses.map((clause, index) => ({
+      ...clause,
+      index,
+      weights: weights.filter(w => w.start >= clause.start && w.start < clause.end),
+      moneys: moneys.filter(m => m.start >= clause.start && m.start < clause.end)
+    }));
+    const intent = detectIntent(norm);
+
+    const countResult = parseCountCase({ counts, moneys, weights, text, productName, geunG, intent });
+    if (countResult) return countResult;
+
+    let baseWeightEv = null;
+    let basePriceEv = null;
+    let targetType = null;
+    let targetEv = null;
+
+    const baseGroup = groups.find(g => g.weights.length > 0 && g.moneys.length > 0);
+    if (baseGroup) {
+      basePriceEv = baseGroup.moneys[0];
+      baseWeightEv = closestWeight(baseGroup.weights, basePriceEv);
+      const remWeights = weights.filter(w => w !== baseWeightEv);
+      const remMoneys = moneys.filter(m => m !== basePriceEv);
+      const pick = chooseTarget(remWeights, remMoneys, intent);
+      if (!pick.ok) return { ok: false, message: pick.message };
+      targetType = pick.type;
+      targetEv = targetType === 'weight' ? chooseTargetMoney(remMoneys) : chooseTargetWeight(remWeights);
+      if (!targetEv) return { ok: false, message: '찾으려는 금액이나 중량을 다시 확인해 주세요.' };
+    } else if (weights.length >= 1 && moneys.length >= 1) {
+      const baseMoney = moneys.find(m => !m.suffix) || moneys[0];
+      basePriceEv = baseMoney;
+      baseWeightEv = weights[0];
+      const remWeights = weights.filter(w => w !== baseWeightEv);
+      const remMoneys = moneys.filter(m => m !== basePriceEv);
+      const pick = chooseTarget(remWeights, remMoneys, intent);
+      if (!pick.ok) return { ok: false, message: pick.message };
+      targetType = pick.type;
+      targetEv = targetType === 'weight' ? chooseTargetMoney(remMoneys) : chooseTargetWeight(remWeights);
+      if (!targetEv) return { ok: false, message: '찾으려는 금액이나 중량을 다시 확인해 주세요.' };
+    } else if (matched && Number(matched.price) > 0 && (weights.length === 0 || moneys.length === 0)) {
+      basePriceEv = { kind: 'money', value: Number(matched.price), suffix: '', raw: '저장 단가', start: 0, end: 0 };
+      const matchedBaseG = matchedUnitG || geunG;
+      const matchedBaseLabel = matchedUnitLabel || '1근';
+      baseWeightEv = { kind: 'weight', grams: matchedBaseG, qty: 1, unit: matchedBaseLabel === '1근' ? '근' : 'g', raw: matchedBaseLabel, start: 0, end: 0 };
+      const pick = chooseTarget(weights, moneys, intent);
+      if (!pick.ok) return { ok: false, message: pick.message };
+      targetType = pick.type;
+      targetEv = targetType === 'weight' ? chooseTargetMoney(moneys) : chooseTargetWeight(weights);
+      if (!targetEv) return { ok: false, message: '찾으려는 금액이나 중량을 다시 확인해 주세요.' };
+    } else if (weights.length && !moneys.length) {
+      return { ok: false, message: '기준 가격이 필요해요. 예: 감자 1kg 4,000원, 700g 얼마 — 또는 자주 파는 품목을 먼저 탭하세요.' };
+    } else if (moneys.length && !weights.length) {
+      return { ok: false, message: '기준 단가가 필요해요. 예: 고춧가루 1근에 7,000원인데 5,000원어치 몇 g — 또는 자주 파는 품목을 먼저 탭하세요.' };
+    } else {
+      return { ok: false, message: '기준 금액과 중량을 함께 알려 주세요. 예: 고춧가루 1근에 7,000원인데 5,000원어치 몇 g?' };
+    }
+
+    const baseWeightG = baseWeightEv.grams;
+    const basePrice = basePriceEv.value;
+    if (!(baseWeightG > 0) || !(basePrice > 0)) {
+      return { ok: false, message: '기준 금액과 중량을 다시 확인해 주세요.' };
+    }
+
+    if (targetType === 'weight') {
+      return fromBases({
+        productName,
+        productId: matched ? matched.id : null,
+        geunG,
+        baseWeightG,
+        basePrice,
+        type: 'weight',
+        targetMoney: targetEv.value,
+        input: text
+      });
+    }
+    return fromBases({
+      productName,
+      productId: matched ? matched.id : null,
+      geunG,
+      baseWeightG,
+      basePrice,
+      type: 'price',
+      targetWeightG: targetEv.grams,
+      input: text
+    });
+  }
+
+  function splitItemSegments(text) {
+    const src = String(text || '');
+    const re = /그리고|및|[,+;\n]|(?:랑|하고|와|과)(?=\s)/g;
+    const seps = [];
+    let m;
+    while ((m = re.exec(src)) !== null) {
+      if (m[0] === ',') {
+        const before = src[m.index - 1] || '';
+        const after = src.slice(m.index + 1);
+        if (/\d/.test(before) && /^\d{3}(?!\d)/.test(after)) continue;
+      }
+      seps.push({ start: m.index, end: re.lastIndex });
+    }
+    if (!seps.length) return [];
+    const segments = [];
+    let last = 0;
+    seps.forEach(sep => {
+      const seg = src.slice(last, sep.start).trim();
+      if (seg) segments.push(seg);
+      last = sep.end;
+    });
+    const tail = src.slice(last).trim();
+    if (tail) segments.push(tail);
+    return segments;
+  }
+
+  function parseMulti(raw, options) {
+    const opts = options || {};
+    const text = String(raw || '').trim();
+    if (!text) return null;
+    const segments = splitItemSegments(text);
+    if (segments.length < 2) return null;
+    const items = [];
+    for (const seg of segments) {
+      const res = parse(seg, opts);
+      if (!res || !res.ok) return null;
+      items.push(res);
+    }
+    if (items.length < 2) return null;
+    let totalMoney = 0;
+    items.forEach(item => {
+      totalMoney += item.type === 'price'
+        ? Math.round(Number(item.mainValue) || 0)
+        : Math.round(Number(item.targetMoney) || 0);
+    });
+    return {
+      ok: true,
+      multi: true,
+      items,
+      totalMoney,
+      summary: items.map(item => item.summary).join(' · '),
+      sayText: '모두 ' + formatNumber(totalMoney, 0) + '원입니다'
+    };
+  }
+
+  return {
+    parse,
+    parseMulti,
+    fromBases,
+    recommendGeun,
+    canonicalProductName,
+    formatNumber,
+    roundTo,
+    parseNumToken,
+    normalizeText
+  };
+})();
+// --- PARSER CORE END ---
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const dom = {
+    clearBtn: $('clearBtn'),
+    micBtn: $('micBtn'),
+    micLabel: $('micLabel'),
+    statusText: $('statusText'),
+    exprInput: $('exprInput'),
+    receivedInput: $('receivedInput'),
+    resultBox: $('resultBox'),
+    resultNumber: $('resultNumber'),
+    resultUnit: $('resultUnit'),
+    resultSub: $('resultSub'),
+    changeBox: $('changeBox'),
+    changeMain: $('changeMain'),
+    changeTag: $('changeTag')
+  };
+
+  // 말로 하는 계산에 품목 이름만 나오면 쓸 기본 기준 (저장하지 않음, 화면에 표시 안 함)
+  const KNOWN_PRODUCTS = [
+    { id: 'pepper', name: '고춧가루', geunG: 600, price: 7000 },
+    { id: 'garlic', name: '국산 마늘', geunG: 600, price: 12000 },
+    { id: 'tomato', name: '방울토마토', geunG: 400, price: 6000 }
+  ];
+
+  const fmt = MarketParser.formatNumber;
+  const parseNum = MarketParser.parseNumToken;
+  const normalizeText = MarketParser.normalizeText;
+
+  const state = {
+    result: { kind: 'empty' },
+    composing: false,
+    timer: null,
+    listening: false,
+    recognition: null,
+    voiceBlocked: false
+  };
+
+  /* ---------- 숫자 도우미 ---------- */
+
+  function commaDigits(digits) {
+    return String(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function formatWonValue(n) {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return '0';
+    const rounded = Math.round((num + (num < 0 ? -1 : 1) * Number.EPSILON) * 100) / 100;
+    return fmt(rounded, 2);
+  }
+
+  function displayExpr(expr) {
+    return String(expr)
+      .replace(/\d+(?:\.\d+)?/g, m => {
+        const parts = m.split('.');
+        return commaDigits(parts[0]) + (parts.length > 1 ? '.' + parts[1] : '');
+      })
+      .replace(/\*/g, ' × ')
+      .replace(/\//g, ' ÷ ')
+      .replace(/\+/g, ' + ')
+      .replace(/-/g, ' − ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /* ---------- 한국어 금액 조각 정리 ---------- */
+
+  const KO_NUM_CHARS = '영공일이삼사오육륙칠팔구십백천만다섯여섯일곱여덟아홉한두세네열반';
+  const NUMBER_TOKEN_RE = new RegExp('^[0-9.,' + KO_NUM_CHARS + ']+$');
+  const COUNTER_RE = /(개|봉지|박스|묶음|판|마리|포기|줄|접시|조각|켤레|벌|장|알)/;
+
+  function stripFiller(part) {
+    let s = String(part || '').replace(/[?？!.,]/g, ' ').trim().replace(/\s+/g, ' ');
+    let prev;
+    do {
+      prev = s;
+      s = s.replace(/\s*(?:얼마예요|얼마야|얼마지|얼마|일까요|일까|이에요|예요|이야|입니다|인데요|인데|이고|이면|사면|하면|주세요|주세여|줘요|줘|해요|해|드려요|드리면|이요|요|은|는|이|가|를|도|면|서)\s*$/, '');
+    } while (s !== prev);
+    s = s.replace(/(?:원|짜리|개|봉지|박스|묶음|판|마리|포기|줄|접시|조각|켤레|벌|장|알)/g, ' ');
+    s = s.replace(/\s+/g, '');
+    return s;
+  }
+
+  function parseLooseAmount(part) {
+    const token = stripFiller(part).replace(/,/g, '');
+    if (!token || !NUMBER_TOKEN_RE.test(token)) return NaN;
+    return parseNum(token);
+  }
+
+  /* ---------- 1) 한국어 사칙연산 말 ---------- */
+
+  const ARITH_RE = /더하기|더하면|더해|플러스|빼기|빼면|마이너스|곱하기|곱하면|나누기|나누면/g;
+  const ARITH_TEST = /더하기|더하면|더해|플러스|빼기|빼면|마이너스|곱하기|곱하면|나누기|나누면/;
+
+  function arithOp(word) {
+    if (/더하기|더하면|더해|플러스/.test(word)) return '+';
+    if (/빼기|빼면|마이너스/.test(word)) return '-';
+    if (/곱하기|곱하면/.test(word)) return '*';
+    return '/';
+  }
+
+  function tryKoreanArithmetic(normText) {
+    if (!ARITH_TEST.test(normText)) return null;
+    const re = new RegExp(ARITH_RE.source, 'g');
+    const parts = [];
+    const ops = [];
+    let last = 0;
+    let m;
+    while ((m = re.exec(normText)) !== null) {
+      parts.push(normText.slice(last, m.index));
+      ops.push(arithOp(m[0]));
+      last = re.lastIndex;
+    }
+    parts.push(normText.slice(last));
+
+    let trailingOp = null;
+    if (parts.length > 1 && !parts[parts.length - 1].trim()) {
+      parts.pop();
+      trailingOp = ops.pop();
+    }
+    if (!parts.length) return null;
+
+    const nums = [];
+    for (const p of parts) {
+      const value = parseLooseAmount(p);
+      if (!Number.isFinite(value)) return null;
+      nums.push(value);
+    }
+
+    let value = nums[0];
+    let sub = fmt(nums[0], 2);
+    for (let i = 0; i < ops.length; i++) {
+      const op = ops[i];
+      const rhs = nums[i + 1];
+      if (op === '+') value += rhs;
+      else if (op === '-') value -= rhs;
+      else if (op === '*') value *= rhs;
+      else if (op === '/') {
+        if (rhs === 0) return { error: '0으로 나눌 수 없어요' };
+        value /= rhs;
+      }
+      const sym = op === '+' ? '+' : op === '-' ? '−' : op === '*' ? '×' : '÷';
+      sub += ' ' + sym + ' ' + fmt(rhs, 2);
+    }
+    if (!Number.isFinite(value)) return null;
+    if (trailingOp) {
+      const sym = trailingOp === '+' ? '+' : trailingOp === '-' ? '−' : trailingOp === '*' ? '×' : '÷';
+      sub += ' ' + sym + ' …';
+    }
+    return { value: Math.round((value + (value < 0 ? -1 : 1) * Number.EPSILON) * 100) / 100, sub };
+  }
+
+  /* ---------- 2) "삼천원짜리 네 개" ---------- */
+
+  function tryUnitPrice(text) {
+    const t = text.trim().replace(/[?？!.,]+$/g, '').trim();
+    let m = t.match(/^(.+?)\s*원\s*짜리\s*(.*)$/);
+    let needCounter = false;
+    if (!m) {
+      m = t.match(/^(.+?)\s*원\s+(.+)$/);
+      needCounter = true;
+    }
+    if (!m) return null;
+    const amountPart = m[1];
+    const qtyPart = m[2];
+    if (/원/.test(qtyPart)) return null;
+    if (needCounter && !COUNTER_RE.test(qtyPart)) return null;
+    const amount = parseLooseAmount(amountPart);
+    const qty = parseLooseAmount(qtyPart);
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    if (!Number.isFinite(qty) || qty <= 0) return null;
+    const sub = fmt(amount, 2) + ' × ' + fmt(qty, 2) + '개';
+    return { value: Math.round(amount * qty * 100) / 100, sub };
+  }
+
+  /* ---------- 3) 중량·금액 환산 (기존 파서) ---------- */
+
+  function tryWeightParse(text) {
+    let res = null;
+    try {
+      res = MarketParser.parse(text, {
+        products: KNOWN_PRODUCTS,
+        currentGeun: 600,
+        basisMode: 'auto'
+      });
+    } catch (e) {
+      return null;
+    }
+    if (!res || !res.ok) return null;
+    if (res.type === 'weight') {
+      return {
+        kind: 'weight',
+        amount: res.mainValue,
+        unit: 'g',
+        sub: res.formula
+      };
+    }
+    return {
+      kind: 'money',
+      amount: res.mainValue,
+      unit: '원',
+      sub: res.formula
+    };
+  }
+
+  /* ---------- 4) 숫자식 (3000+5000, 1500×4 ...) ---------- */
+
+  function evaluateExpression(expr) {
+    let i = 0;
+    function skip() { while (i < expr.length && /\s/.test(expr[i])) i++; }
+    function parseExpr() {
+      let v = parseTerm();
+      for (;;) {
+        skip();
+        const c = expr[i];
+        if (c === '+') { i++; v += parseTerm(); }
+        else if (c === '-') { i++; v -= parseTerm(); }
+        else break;
+      }
+      return v;
+    }
+    function parseTerm() {
+      let v = parseFactor();
+      for (;;) {
+        skip();
+        const c = expr[i];
+        if (c === '*') { i++; v *= parseFactor(); }
+        else if (c === '/') {
+          i++;
+          const d = parseFactor();
+          if (d === 0) throw new Error('0으로 나눌 수 없어요');
+          v /= d;
+        } else break;
+      }
+      return v;
+    }
+    function parseFactor() {
+      skip();
+      if (expr[i] === '(') {
+        i++;
+        const v = parseExpr();
+        skip();
+        if (expr[i] !== ')') throw new Error('식을 확인해 주세요');
+        i++;
+        return v;
+      }
+      if (expr[i] === '-') { i++; return -parseFactor(); }
+      const start = i;
+      while (i < expr.length && /[0-9.]/.test(expr[i])) i++;
+      if (start === i) throw new Error('식을 확인해 주세요');
+      const num = Number(expr.slice(start, i));
+      if (!Number.isFinite(num)) throw new Error('식을 확인해 주세요');
+      return num;
+    }
+    const value = parseExpr();
+    skip();
+    if (i < expr.length) throw new Error('식을 확인해 주세요');
+    if (!Number.isFinite(value)) throw new Error('식을 확인해 주세요');
+    return value;
+  }
+
+  function tryExpression(text) {
+    let s = text.trim().replace(/[?？]/g, '');
+    s = s.replace(/원/g, '').replace(/,/g, '');
+    s = s.replace(/×/g, '*').replace(/÷/g, '/').replace(/[xX]/g, '*');
+    if (!/\d/.test(s)) return null;
+    if (!/[+\-*/]/.test(s)) return null;
+    if (!/^[0-9.+\-*/()\s]+$/.test(s)) return null;
+
+    let work = s.trim();
+    let partial = false;
+    while (/[+\-*/]\s*$/.test(work)) {
+      work = work.replace(/[+\-*/]\s*$/, '').trim();
+      partial = true;
+    }
+    if (!work) return null;
+
+    let value;
+    try {
+      value = evaluateExpression(work);
+    } catch (e) {
+      return { error: e.message || '식을 확인해 주세요' };
+    }
+    const rounded = Math.round((value + (value < 0 ? -1 : 1) * Number.EPSILON) * 100) / 100;
+    return {
+      value: rounded,
+      sub: displayExpr(work) + (partial ? ' …' : '')
+    };
+  }
+
+  /* ---------- 5) 금액 여러 개 합산 / 금액 하나 ---------- */
+
+  function isNumChar(ch) {
+    return /[0-9.,]/.test(ch) || KO_NUM_CHARS.includes(ch);
+  }
+
+  function scanMoneyEvents(normText) {
+    const events = [];
+    let from = 0;
+    for (;;) {
+      const idx = normText.indexOf('원', from);
+      if (idx < 0) break;
+      from = idx + 1;
+      let j = idx - 1;
+      while (j >= 0 && /\s/.test(normText[j])) j--;
+      const tokenEnd = j + 1;
+      while (j >= 0 && (isNumChar(normText[j]) || /\s/.test(normText[j]))) j--;
+      let tokenStart = j + 1;
+      while (tokenStart < tokenEnd && /\s/.test(normText[tokenStart])) tokenStart++;
+      const token = normText.slice(tokenStart, tokenEnd).replace(/[\s,]/g, '');
+      if (!token || !NUMBER_TOKEN_RE.test(token)) continue;
+      const value = parseNum(token);
+      if (!Number.isFinite(value) || value <= 0) continue;
+      let end = idx + 1;
+      let suffix = '';
+      const after = normText.slice(end).match(/^\s*(어치|짜리|치)/);
+      if (after) {
+        suffix = after[1];
+        end += after[0].length;
+      }
+      events.push({ value, start: tokenStart, end, suffix });
+    }
+    return events;
+  }
+
+  function tryMoneySum(normText) {
+    const events = scanMoneyEvents(normText);
+    if (!events.length) return null;
+    const items = events.map((ev, i) => {
+      const segStart = i === 0 ? 0 : events[i - 1].end;
+      let label = normText.slice(segStart, ev.start).trim();
+      label = label.replace(/^(?:그리고|및|또|와|과|랑|하고)\s+/g, '');
+      label = label.replace(/[\s,.;:·+|]+$/g, '').replace(/[\s,.;:·+|]+$/g, '');
+      label = label.replace(/\s+/g, ' ');
+      return { label, value: ev.value, suffix: ev.suffix };
+    });
+
+    if (items.length === 1) {
+      const it = items[0];
+      const sub = it.label ? it.label + ' ' + fmt(it.value, 2) + '원' : '금액';
+      return { kind: 'money', amount: it.value, unit: '원', sub };
+    }
+
+    let total = 0;
+    items.forEach(it => { total += it.value; });
+    const sub = items.map(it => (it.label ? it.label + ' ' : '') + fmt(it.value, 2) + '원').join(' + ');
+    return {
+      kind: 'money',
+      amount: Math.round(total * 100) / 100,
+      unit: '원',
+      sub
+    };
+  }
+
+  /* ---------- 6) 숫자/금액 하나만 (삼천오백원, 2만5천, 3.5만원) ---------- */
+
+  function tryBareNumber(text) {
+    const token = stripFiller(normalizeText(text)).replace(/,/g, '');
+    if (!token || !NUMBER_TOKEN_RE.test(token)) return null;
+    const value = parseNum(token);
+    if (!Number.isFinite(value)) return null;
+    return { value: Math.round(value * 100) / 100, sub: '금액' };
+  }
+
+  /* ---------- 전체 계산 ---------- */
+
+  function calculate(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return { kind: 'empty' };
+    const norm = normalizeText(text);
+
+    const ko = tryKoreanArithmetic(norm);
+    if (ko && ko.error) return { kind: 'error', message: ko.error };
+    if (ko) return { kind: 'money', amount: ko.value, unit: '원', sub: ko.sub };
+
+    const up = tryUnitPrice(text);
+    if (up) return { kind: 'money', amount: up.value, unit: '원', sub: up.sub };
+
+    const wr = tryWeightParse(text);
+    if (wr) return wr;
+
+    const ex = tryExpression(text);
+    if (ex && ex.error) return { kind: 'error', message: ex.error };
+    if (ex) return { kind: 'money', amount: ex.value, unit: '원', sub: ex.sub };
+
+    const ms = tryMoneySum(norm);
+    if (ms) return ms;
+
+    const bare = tryBareNumber(text);
+    if (bare) return { kind: 'money', amount: bare.value, unit: '원', sub: bare.sub };
+
+    return { kind: 'error', message: '알아듣지 못했어요. 예: 3000+5000 · 오천원 더하기 삼천원' };
+  }
+
+  /* ---------- 화면 그리기 ---------- */
+
+  function setResult(res) {
+    state.result = res;
+    const box = dom.resultBox;
+    box.classList.remove('is-empty', 'is-error', 'is-weight');
+    if (res.kind === 'empty') {
+      dom.resultNumber.textContent = '0';
+      dom.resultUnit.textContent = '원';
+      dom.resultUnit.hidden = false;
+      dom.resultSub.textContent = '말하거나 숫자를 적으면 바로 계산돼요';
+      box.classList.add('is-empty');
+    } else if (res.kind === 'error') {
+      dom.resultNumber.textContent = '—';
+      dom.resultUnit.hidden = true;
+      dom.resultSub.textContent = res.message;
+      box.classList.add('is-error');
+    } else {
+      dom.resultNumber.textContent = formatWonValue(res.amount);
+      dom.resultUnit.textContent = res.unit === 'g' ? 'g' : '원';
+      dom.resultUnit.hidden = false;
+      dom.resultSub.textContent = res.sub || '';
+      if (res.kind === 'weight') box.classList.add('is-weight');
+    }
+    updateChange();
+  }
+
+  function updateChange() {
+    const box = dom.changeBox;
+    box.classList.remove('is-idle', 'is-positive', 'is-zero', 'is-negative', 'is-note');
+    const res = state.result;
+    const digits = dom.receivedInput.value.replace(/[^0-9]/g, '');
+
+    if (!res || res.kind === 'empty' || res.kind === 'error') {
+      box.classList.add('is-idle');
+      dom.changeMain.textContent = '—';
+      dom.changeTag.textContent = '';
+      return;
+    }
+    if (res.kind === 'weight') {
+      box.classList.add('is-note');
+      dom.changeMain.textContent = '중량 환산은 거스름돈 계산 없음';
+      dom.changeTag.textContent = '';
+      return;
+    }
+    if (!digits) {
+      box.classList.add('is-idle');
+      dom.changeMain.textContent = '—';
+      dom.changeTag.textContent = '';
+      return;
+    }
+
+    const received = Number(digits);
+    const calc = Number(res.amount);
+    const diff = received - calc;
+    const diffRounded = Math.round((diff + (diff < 0 ? -1 : 1) * Number.EPSILON) * 100) / 100;
+
+    if (diffRounded > 0.004) {
+      box.classList.add('is-positive');
+      dom.changeMain.textContent = formatWonValue(diffRounded) + ' 원';
+      dom.changeTag.textContent = '';
+    } else if (diffRounded < -0.004) {
+      box.classList.add('is-negative');
+      dom.changeMain.textContent = formatWonValue(Math.abs(diffRounded)) + ' 원 부족';
+      dom.changeTag.textContent = '';
+    } else {
+      box.classList.add('is-zero');
+      dom.changeMain.textContent = '0 원';
+      dom.changeTag.textContent = '(딱 맞음)';
+    }
+  }
+
+  function scheduleCalc() {
+    if (state.timer) clearTimeout(state.timer);
+    state.timer = setTimeout(() => {
+      state.timer = null;
+      setResult(calculate(dom.exprInput.value));
+    }, 110);
+  }
+
+  function runCalc() {
+    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+    setResult(calculate(dom.exprInput.value));
+  }
+
+  /* ---------- 마이크 ---------- */
+
+  function setStatus(text, cls) {
+    dom.statusText.textContent = text || '';
+    dom.statusText.className = 'status' + (cls ? ' ' + cls : '');
+  }
+
+  function setListeningUI(on) {
+    dom.micBtn.classList.toggle('is-listening', on);
+    dom.micBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    dom.micLabel.textContent = on ? '듣는 중…' : '마이크 말하기';
+  }
+
+  function focusInput() {
+    try {
+      dom.exprInput.focus({ preventScroll: true });
+      const len = dom.exprInput.value.length;
+      dom.exprInput.setSelectionRange(len, len);
+    } catch (e) {}
+  }
+
+  function micFallback() {
+    state.listening = false;
+    state.recognition = null;
+    setListeningUI(false);
+    setStatus('키보드 마이크(🎤) 버튼을 눌러 말씀하세요', 'guide');
+    focusInput();
+  }
+
+  function stopMic() {
+    try { if (state.recognition) state.recognition.stop(); } catch (e) {}
+    state.listening = false;
+    setListeningUI(false);
+    setStatus('');
+  }
+
+  function startMic() {
+    if (state.listening) { stopMic(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || state.voiceBlocked) { micFallback(); return; }
+
+    let rec;
+    try {
+      rec = new SR();
+    } catch (e) {
+      micFallback();
+      return;
+    }
+    state.recognition = rec;
+    rec.lang = 'ko-KR';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+
+    let finalText = '';
+    let hadResult = false;
+    let started = false;
+    let guardTimer = null;
+
+    rec.onstart = () => {
+      if (state.recognition !== rec) return;
+      started = true;
+      if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
+      state.listening = true;
+      setListeningUI(true);
+      setStatus('말씀하세요. 다 말하면 바로 계산돼요', 'listening');
+    };
+    rec.onresult = (event) => {
+      if (state.recognition !== rec) return;
+      let interim = '';
+      let finalPart = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const r = event.results[i];
+        if (r.isFinal) finalPart += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      hadResult = true;
+      if (finalPart) {
+        finalText += finalPart;
+        dom.exprInput.value = (finalText + interim).trim();
+        if (!interim) runCalc();
+      } else {
+        dom.exprInput.value = (finalText + interim).trim();
+      }
+    };
+    rec.onerror = (event) => {
+      const err = event && event.error;
+      if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
+      if (err === 'aborted') return;
+      state.listening = false;
+      state.recognition = null;
+      setListeningUI(false);
+      if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture' || err === 'network' || err === 'language-not-supported') {
+        state.voiceBlocked = true;
+        micFallback();
+      } else if (err === 'no-speech') {
+        setStatus('소리가 들리지 않았어요. 다시 눌러 말해 주세요', 'guide');
+      } else {
+        setStatus('음성 인식을 쓸 수 없어요. 키보드 마이크(🎤) 버튼을 눌러 말씀하세요', 'guide');
+        focusInput();
+      }
+    };
+    rec.onend = () => {
+      if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
+      const wasListening = state.listening;
+      state.listening = false;
+      state.recognition = null;
+      setListeningUI(false);
+      if (hadResult) {
+        setStatus('');
+      } else if (wasListening) {
+        setStatus('못 들었어요. 다시 눌러 말해 주세요', 'guide');
+      }
+    };
+
+    state.listening = true;
+    setListeningUI(true);
+    setStatus('준비 중…', 'listening');
+    guardTimer = setTimeout(() => {
+      guardTimer = null;
+      if (state.recognition !== rec || started) return;
+      try { rec.abort(); } catch (e) {}
+      state.voiceBlocked = true;
+      micFallback();
+    }, 3000);
+    try {
+      rec.start();
+    } catch (e) {
+      if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
+      micFallback();
+    }
+  }
+
+  /* ---------- 버튼 동작 ---------- */
+
+  function insertOperator(sym) {
+    let v = dom.exprInput.value;
+    if (!v.trim()) { focusInput(); return; }
+    v = v.replace(/\s+$/, '');
+    if (/[+\-*/×÷xX]$/.test(v)) {
+      v = v.replace(/[+\-*/×÷xX]$/, '') + sym;
+    } else {
+      v += sym;
+    }
+    dom.exprInput.value = v;
+    focusInput();
+    runCalc();
+  }
+
+  function clearAll() {
+    dom.exprInput.value = '';
+    dom.receivedInput.value = '';
+    setStatus('');
+    setResult({ kind: 'empty' });
+    focusInput();
+  }
+
+  function bindEvents() {
+    dom.micBtn.addEventListener('click', startMic);
+
+    dom.clearBtn.addEventListener('click', clearAll);
+
+    dom.exprInput.addEventListener('compositionstart', () => { state.composing = true; });
+    dom.exprInput.addEventListener('compositionend', () => {
+      state.composing = false;
+      scheduleCalc();
+    });
+    dom.exprInput.addEventListener('input', () => {
+      if (state.composing) return;
+      if (dom.statusText.classList.contains('guide')) setStatus('');
+      scheduleCalc();
+    });
+    dom.exprInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        runCalc();
+        try { dom.exprInput.blur(); } catch (e) {}
+      }
+    });
+
+    document.querySelectorAll('.op-btn').forEach(btn => {
+      btn.addEventListener('click', () => insertOperator(btn.getAttribute('data-op')));
+    });
+
+    dom.receivedInput.addEventListener('input', () => {
+      const digits = dom.receivedInput.value.replace(/[^0-9]/g, '').slice(0, 9);
+      const formatted = digits ? commaDigits(digits) : '';
+      if (dom.receivedInput.value !== formatted) dom.receivedInput.value = formatted;
+      updateChange();
+    });
+    dom.receivedInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        try { dom.receivedInput.blur(); } catch (e) {}
+      }
+    });
+  }
+
+  function init() {
+    bindEvents();
+    setResult({ kind: 'empty' });
+    // 맨 처음 커서가 입력칸에서 깜빡이게
+    focusInput();
+  }
+
+  init();
+
+  // 테스트·디버그용 (화면에는 쓰지 않음)
+  window.MarketCalc = { calculate, setResult, updateChange };
+})();
+</script>
+<script>navigator.serviceWorker?.register('./sw.js').catch(()=>{});</script>
+</body>
+</html>

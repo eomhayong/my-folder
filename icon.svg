@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>시장말 계산기</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1FAE54"/>
+      <stop offset="1" stop-color="#0E7A38"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE44D"/>
+      <stop offset="1" stop-color="#FFBF00"/>
+    </linearGradient>
+  </defs>
+
+  <!-- full-bleed green background (safe for maskable icons) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="206" fill="#FFFFFF" opacity="0.10"/>
+
+  <!-- drop shadow -->
+  <rect x="114" y="94" width="284" height="352" rx="58" fill="#05361B" opacity="0.35"/>
+
+  <!-- bright yellow calculator body -->
+  <rect x="114" y="80" width="284" height="352" rx="58" fill="url(#body)" stroke="#0B3D1E" stroke-width="14"/>
+
+  <!-- display window -->
+  <rect x="146" y="112" width="220" height="100" rx="22" fill="#0F2145"/>
+  <text x="256" y="186" font-family="'DejaVu Sans', 'Segoe UI Symbol', 'Malgun Gothic', 'Apple SD Gothic Neo', Arial, sans-serif" font-weight="700" font-size="92" text-anchor="middle" fill="#FFD60A">₩</text>
+
+  <!-- keypad buttons (left / right) -->
+  <circle cx="176" cy="262" r="17" fill="#0F2145"/>
+  <circle cx="176" cy="326" r="17" fill="#0F2145"/>
+  <circle cx="336" cy="262" r="17" fill="#0F2145"/>
+  <circle cx="336" cy="326" r="17" fill="#0F2145"/>
+
+  <!-- big microphone -->
+  <rect x="225" y="240" width="62" height="106" rx="31" fill="#0F2145"/>
+  <path d="M199 316 a57 57 0 0 0 114 0" fill="none" stroke="#0F2145" stroke-width="16" stroke-linecap="round"/>
+  <path d="M256 375 V 396" fill="none" stroke="#0F2145" stroke-width="16" stroke-linecap="round"/>
+  <path d="M228 402 H284" fill="none" stroke="#0F2145" stroke-width="16" stroke-linecap="round"/>
+</svg>
