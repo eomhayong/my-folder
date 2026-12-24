@@ -1,5 +1,5 @@
 /* 시장말 계산기 PWA 서비스 워커 — 오프라인에서도 바로 열리게 */
-const CACHE_NAME = 'market-calc-pwa-v1';
+const CACHE_NAME = 'market-calc-pwa-v2';
 const CORE = [
   './',
   './index.html',

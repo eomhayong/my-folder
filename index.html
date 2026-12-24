@@ -404,7 +404,7 @@ h1 {
   <div class="arrow" aria-hidden="true">↓</div>
 
   <section id="resultBox" class="result-box is-empty" aria-label="계산 금액">
-    <div class="result-label">계산 금액</div>
+    <div id="resultLabel" class="result-label">계산 금액</div>
     <div class="result-line">
       <span id="resultNumber" class="result-number">0</span>
       <span id="resultUnit" class="result-unit">원</span>
@@ -438,7 +438,7 @@ const MarketParser = (() => {
     '\\d[\\d,]*(?:\\.\\d+)?(?:[' + K_SCALE + '](?:\\d[\\d,]*(?:\\.\\d+)?)?)*',
     '(?:[' + K_DIGIT + ']?[' + K_SCALE + '])+[' + K_DIGIT + ']?',
     '[' + K_DIGIT + ']',
-    '다섯|여섯|일곱|여덟|아홉|한|두|세|네|열|반'
+    '(?:스무|스물|서른|마흔|쉰|예순|일흔|여든|아흔|열)(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉)?|다섯|여섯|일곱|여덟|아홉|한|두|세|네|반'
   ].join('|');
   const UNIT_END = '(?=$|[\\s,.;:!?()]|으로|로서|로써|에서|에게|한테|까지|부터|처럼|보다|이라도|이라고|이라서|이라면|이므로|이지만|이든지|이든|이며|이에요|이에여|이어요|이야|이여|이요|이당|이란|이나|이랑|인지|인가|인데|이고|이면|이라|하고|만큼|정도|짜리|어치|쯤|로|면|에|은|는|이|가|을|를|도|만|과|와|랑|의|요|더|치|여|임|당)';
   const MONEY_RE_SOURCE = '(' + NUM_PATTERN + ')\\s*원(?:\\s*(어치|짜리|치))?';
@@ -454,6 +454,14 @@ const MarketParser = (() => {
   const NATIVE_WORDS = {
     '다섯': '5', '여섯': '6', '일곱': '7', '여덟': '8', '아홉': '9',
     '한': '1', '두': '2', '세': '3', '네': '4', '열': '10'
+  };
+  const NATIVE_TENS = {
+    '스무': 20, '스물': 20, '서른': 30, '마흔': 40, '쉰': 50,
+    '예순': 60, '일흔': 70, '여든': 80, '아흔': 90, '열': 10
+  };
+  const NATIVE_ONES = {
+    '한': 1, '두': 2, '세': 3, '네': 4, '다섯': 5,
+    '여섯': 6, '일곱': 7, '여덟': 8, '아홉': 9
   };
   const UNIT_GRAMS = { 'kg': 1000, 'g': 1, '관': 3750, '냥': 37.5, '돈': 3.75, '되': 800, '말': 8000 };
 
@@ -489,10 +497,12 @@ const MarketParser = (() => {
       .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
       .replace(/，/g, ',')
       .toLowerCase()
-      .replace(/킬로\s*그램|키로\s*그램/g, 'kg')
-      .replace(/킬로그램|킬로그람|키로그램|키로그람/g, 'kg')
-      .replace(/그램|그람/g, 'g')
-      .replace(/킬로|키로/g, 'kg');
+      .replace(/킬로\s*그램|키로\s*그램|기로\s*그램/g, 'kg')
+      .replace(/킬로그램|킬로그람|키로그램|키로그람|기로그램|기로그람/g, 'kg')
+      .replace(/그램|그람|그렘/g, 'g')
+      .replace(/킬로|키로/g, 'kg')
+      // 음성 인식 오타: "몇기로야" → "몇kg야" (숫자·의문사 뒤의 '기로'만)
+      .replace(/(\d[\d,.]*|몇|몆|몃|멏|얼마|한|두|세|네|다섯|여섯|일곱|여덟|아홉|열|스무|스물)\s*기로(?=\s|$|[?？.,!]|야|이|여|에|예|냐|인|나|쯤|정|로|를|은|는|가|도|만|요|임|일)/g, '$1kg');
   }
 
   function parseNumToken(token) {
@@ -500,7 +510,14 @@ const MarketParser = (() => {
     if (!s) return NaN;
     if (/^\d+(?:\.\d+)?$/.test(s)) return Number(s);
 
-    s = s.replace(/다섯|여섯|일곱|여덟|아홉|한|두|세|네|열/g, m => NATIVE_WORDS[m] || m);
+    s = s.replace(/(스무|스물|서른|마흔|쉰|예순|일흔|여든|아흔|열)(한|두|세|네|다섯|여섯|일곱|여덟|아홉)?|다섯|여섯|일곱|여덟|아홉|한|두|세|네/g, (m, tens, ones) => {
+      if (tens) {
+        const t = NATIVE_TENS[tens] || 0;
+        const o = ones ? (NATIVE_ONES[ones] || 0) : 0;
+        return String(t + o);
+      }
+      return NATIVE_WORDS[m] || m;
+    });
 
     let total = 0;
     let section = 0;
@@ -747,6 +764,110 @@ const MarketParser = (() => {
       });
     }
     return events;
+  }
+
+  /* ---------- 단위 변환 (근 ↔ kg ↔ g ↔ 관 ↔ 냥·돈 ↔ 톤/되/말) ---------- */
+  const CONVERT_UNITS = {
+    'kg': 1000, 'g': 1, '근': 600, '관': 3750, '냥': 37.5, '돈': 3.75,
+    '되': 800, '말': 8000, '톤': 1000000, 't': 1000000
+  };
+  const CONVERT_LABEL = {
+    'kg': 'kg', 'g': 'g', '근': '근', '관': '관', '냥': '냥', '돈': '돈',
+    '되': '되', '말': '말', '톤': '톤', 't': '톤'
+  };
+  const CONVERT_UNIT_SRC = 'kg|g|근|관|냥|돈|되|말|톤|t';
+  const CONVERT_END = '(?=$|[\\s,.;:!?()]|으로|로서|로써|에서|에게|한테|까지|부터|처럼|보다|이라도|이라고|이라서|이라면|이므로|이지만|이든지|이든|이며|이에요|이에여|이어요|이야|이여|이요|이당|이란|이나|이랑|인지|인가|인데|이고|이면|이라|하고|만큼|정도|짜리|어치|쯤|로|면|에|은|는|이|가|을|를|도|만|과|와|랑|의|요|더|치|여|임|당|냐|야|이냐|일까|할게|해줘)';
+  const CONVERT_QUESTION = '(?:몇|몆|몃|멏|얼마(?:나)?|어느\\s*정도|어느정도)';
+
+  function collectConvertEvents(norm) {
+    const re = new RegExp('(' + NUM_PATTERN + ')\\s*(' + CONVERT_UNIT_SRC + ')(?:\\s*(반))?' + CONVERT_END, 'gi');
+    const events = [];
+    let m;
+    while ((m = re.exec(norm)) !== null) {
+      const unit = (m[2] || '').toLowerCase();
+      let qty = parseNumToken(m[1]);
+      if (!Number.isFinite(qty) || qty <= 0) continue;
+      if (m[3] === '반') qty += 0.5;
+      events.push({ qty, unit, start: m.index, end: re.lastIndex });
+    }
+    return events;
+  }
+
+  function findConvertTarget(norm, sources) {
+    const overlaps = (start, end) => sources.some(ev => start < ev.end && end > ev.start);
+    let m;
+    const qRe = new RegExp(CONVERT_QUESTION + '\\s*(?:이나|정도|쯤)?\\s*(' + CONVERT_UNIT_SRC + ')' + CONVERT_END, 'gi');
+    while ((m = qRe.exec(norm)) !== null) {
+      if (!overlaps(m.index, qRe.lastIndex)) {
+        return { unit: m[1].toLowerCase(), start: m.index, end: qRe.lastIndex };
+      }
+    }
+    const pRe = new RegExp('(' + CONVERT_UNIT_SRC + ')\\s*(?:으로|로)' + CONVERT_END, 'gi');
+    while ((m = pRe.exec(norm)) !== null) {
+      if (!overlaps(m.index, pRe.lastIndex)) {
+        return { unit: m[1].toLowerCase(), start: m.index, end: pRe.lastIndex };
+      }
+    }
+    return null;
+  }
+
+  function convertUnits(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return null;
+    if (/원/.test(text)) return null;
+    if (/[+*/×÷]|더하기|빼기|곱하기|나누기|플러스|마이너스/.test(text)) return null;
+    const norm = normalizeText(text);
+    const sources = collectConvertEvents(norm);
+    if (!sources.length) return null;
+    const target = findConvertTarget(norm, sources);
+    if (!target) return null;
+    const targetG = CONVERT_UNITS[target.unit];
+    if (!(targetG > 0)) return null;
+    const validSources = sources.filter(ev => !(ev.start < target.end && ev.end > target.start));
+    if (validSources.length !== 1) return null;
+    const src = validSources[0];
+    const srcG = CONVERT_UNITS[src.unit];
+    if (!(srcG > 0)) return null;
+    const grams = src.qty * srcG;
+    if (!(grams > 0) || !Number.isFinite(grams)) return null;
+    const value = grams / targetG;
+    if (!Number.isFinite(value) || value <= 0) return null;
+    const unitLabel = CONVERT_LABEL[target.unit] || target.unit;
+    const srcLabel = CONVERT_LABEL[src.unit] || src.unit;
+    const srcText = formatNumber(src.qty, 2) + srcLabel;
+
+    let basis = '';
+    const involves = u => src.unit === u || target.unit === u;
+    if (involves('근')) basis = ' · 1근 600g 기준';
+    else if (involves('관')) basis = ' · 1관 3,750g 기준';
+    else if (involves('돈') && !involves('냥')) basis = ' · 1돈 3.75g 기준';
+    else if (involves('냥')) basis = ' · 1냥 37.5g 기준';
+    else if (target.unit === '되' || target.unit === '말') basis = ' · 1되 800g 기준';
+    else if (involves('톤') && target.unit !== 'kg') basis = ' · 1톤 1,000kg 기준';
+
+    let sub;
+    if (target.unit === '근') {
+      const whole = Math.floor(grams / 600 + 1e-9);
+      const rem = Math.round((grams - whole * 600) * 100) / 100;
+      if (whole > 0 && rem > 0.0001) {
+        sub = srcText + ' → ' + formatNumber(whole, 0) + '근 ' + formatNumber(rem, 2) + 'g' + basis;
+      } else {
+        sub = srcText + ' → ' + formatNumber(value, 2) + '근' + basis;
+      }
+    } else {
+      sub = srcText + ' → ' + formatNumber(value, 2) + unitLabel + basis;
+    }
+
+    return {
+      ok: true,
+      kind: 'convert',
+      amount: value,
+      unit: unitLabel,
+      sub,
+      source: srcText,
+      grams,
+      input: text
+    };
   }
 
   function splitClauses(text) {
@@ -1146,7 +1267,8 @@ const MarketParser = (() => {
     formatNumber,
     roundTo,
     parseNumToken,
-    normalizeText
+    normalizeText,
+    convertUnits
   };
 })();
 // --- PARSER CORE END ---
@@ -1164,6 +1286,7 @@ const MarketParser = (() => {
     exprInput: $('exprInput'),
     receivedInput: $('receivedInput'),
     resultBox: $('resultBox'),
+    resultLabel: $('resultLabel'),
     resultNumber: $('resultNumber'),
     resultUnit: $('resultUnit'),
     resultSub: $('resultSub'),
@@ -1359,6 +1482,24 @@ const MarketParser = (() => {
     };
   }
 
+  /* ---------- 3-1) 단위 변환 (20근은 몇키로, 10키로는 몇근 …) ---------- */
+
+  function tryUnitConvert(text) {
+    let res = null;
+    try {
+      res = MarketParser.convertUnits(text);
+    } catch (e) {
+      return null;
+    }
+    if (!res || !res.ok) return null;
+    return {
+      kind: 'convert',
+      amount: res.amount,
+      unit: res.unit,
+      sub: res.sub
+    };
+  }
+
   /* ---------- 4) 숫자식 (3000+5000, 1500×4 ...) ---------- */
 
   function evaluateExpression(expr) {
@@ -1532,6 +1673,9 @@ const MarketParser = (() => {
     const up = tryUnitPrice(text);
     if (up) return { kind: 'money', amount: up.value, unit: '원', sub: up.sub };
 
+    const cv = tryUnitConvert(text);
+    if (cv) return cv;
+
     const wr = tryWeightParse(text);
     if (wr) return wr;
 
@@ -1553,24 +1697,28 @@ const MarketParser = (() => {
   function setResult(res) {
     state.result = res;
     const box = dom.resultBox;
-    box.classList.remove('is-empty', 'is-error', 'is-weight');
+    box.classList.remove('is-empty', 'is-error', 'is-weight', 'is-convert');
     if (res.kind === 'empty') {
+      dom.resultLabel.textContent = '계산 금액';
       dom.resultNumber.textContent = '0';
       dom.resultUnit.textContent = '원';
       dom.resultUnit.hidden = false;
       dom.resultSub.textContent = '말하거나 숫자를 적으면 바로 계산돼요';
       box.classList.add('is-empty');
     } else if (res.kind === 'error') {
+      dom.resultLabel.textContent = '계산 금액';
       dom.resultNumber.textContent = '—';
       dom.resultUnit.hidden = true;
       dom.resultSub.textContent = res.message;
       box.classList.add('is-error');
     } else {
+      dom.resultLabel.textContent = res.kind === 'convert' ? '단위 변환' : '계산 금액';
       dom.resultNumber.textContent = formatWonValue(res.amount);
-      dom.resultUnit.textContent = res.unit === 'g' ? 'g' : '원';
+      dom.resultUnit.textContent = res.unit || '원';
       dom.resultUnit.hidden = false;
       dom.resultSub.textContent = res.sub || '';
       if (res.kind === 'weight') box.classList.add('is-weight');
+      if (res.kind === 'convert') box.classList.add('is-convert');
     }
     updateChange();
   }
@@ -1590,6 +1738,12 @@ const MarketParser = (() => {
     if (res.kind === 'weight') {
       box.classList.add('is-note');
       dom.changeMain.textContent = '중량 환산은 거스름돈 계산 없음';
+      dom.changeTag.textContent = '';
+      return;
+    }
+    if (res.kind === 'convert') {
+      box.classList.add('is-note');
+      dom.changeMain.textContent = '단위 변환은 거스름돈 계산 없음';
       dom.changeTag.textContent = '';
       return;
     }
