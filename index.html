@@ -116,6 +116,7 @@ h1 {
 }
 .mic-btn:active { box-shadow: 0 1px 0 #16307A; }
 .mic-icon { font-size: 1.08em; line-height: 1; }
+#micLabel { white-space: nowrap; }
 .mic-btn.is-listening {
   background: #A61B1B;
   border-color: #7F1D1D;
@@ -1313,6 +1314,7 @@ const MarketParser = (() => {
     timer: null,
     listening: false,
     recognition: null,
+    session: null,
     voiceBlocked: false
   };
 
@@ -1795,10 +1797,12 @@ const MarketParser = (() => {
     dom.statusText.className = 'status' + (cls ? ' ' + cls : '');
   }
 
-  function setListeningUI(on) {
+  function setListeningUI(on, phase) {
     dom.micBtn.classList.toggle('is-listening', on);
     dom.micBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    dom.micLabel.textContent = on ? '듣는 중…' : '마이크 말하기';
+    dom.micLabel.textContent = on
+      ? (phase === 'listening' ? '듣는 중… (누르면 끝)' : '듣는 중…')
+      : '마이크 말하기';
   }
 
   function focusInput() {
@@ -1813,7 +1817,50 @@ const MarketParser = (() => {
     } catch (e) {}
   }
 
+  /* ---------- 음성 인식 ----------
+     · continuous + interimResults: 말 중간에 잠깐 쉬어도 끊기지 않게
+     · 마지막 말 뒤 2.6초 조용하면 알아서 끝내고 계산
+     · 듣는 중에 버튼을 다시 누르면 즉시 끝내고 계산
+     · 안드로이드 크롬이 같은 조각을 반복/누적해 보내도 입력칸에 중복되지 않게 */
+
+  const SILENCE_MS = 2600;   // 말을 마친 뒤 이만큼 조용하면 자동 종료
+  const RESTART_MAX = 2;     // 브라우저가 혼자 끊었을 때 이어서 다시 듣는 최대 횟수
+  const GUARD_MS = 3000;     // 마이크가 아예 시작되지 않을 때를 대비한 안전장치
+
+  function squeezeSpeech(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim();
+  }
+
+  // 인식 조각을 앞 문장에 이어 붙인다. 같은 내용이 반복·누적 전달돼도 중복되지 않게.
+  function appendSpeech(base, chunk) {
+    const b = squeezeSpeech(base);
+    const c = squeezeSpeech(chunk);
+    if (!c) return b;
+    if (!b) return c;
+    if (c === b) return b;
+    if (b.endsWith(c)) return b;                 // 같은 꼬리가 또 옴
+    if (c.startsWith(b)) return c;               // 앞 내용을 포함해 누적 전달
+    if (c.length >= 4 && b.includes(c)) return b; // 이미 들어 있는 조각이 또 옴
+    return b + ' ' + c;
+  }
+
+  function speechDisplay(finalText, interimText) {
+    const f = squeezeSpeech(finalText);
+    const it = squeezeSpeech(interimText);
+    if (!it) return f;
+    if (!f) return it;
+    if (it === f) return f;
+    if (it.startsWith(f)) return it;  // interim이 앞 내용까지 포함해 옴
+    if (f.startsWith(it)) return f;
+    return f + ' ' + it;
+  }
+
   function micFallback() {
+    if (state.session) {
+      state.session.finished = true;
+      clearSessionTimers(state.session);
+      state.session = null;
+    }
     state.listening = false;
     state.recognition = null;
     setListeningUI(false);
@@ -1821,108 +1868,242 @@ const MarketParser = (() => {
     focusInput();
   }
 
-  function stopMic() {
-    try { if (state.recognition) state.recognition.stop(); } catch (e) {}
-    state.listening = false;
-    setListeningUI(false);
-    setStatus('');
+  function clearSessionTimers(session) {
+    if (!session) return;
+    if (session.guardTimer) { clearTimeout(session.guardTimer); session.guardTimer = null; }
+    if (session.silenceTimer) { clearTimeout(session.silenceTimer); session.silenceTimer = null; }
   }
 
-  function startMic() {
-    if (state.listening) { stopMic(); return; }
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR || state.voiceBlocked) { micFallback(); return; }
+  function armSilence(session) {
+    if (!session || session.finished) return;
+    if (session.silenceTimer) clearTimeout(session.silenceTimer);
+    session.silenceTimer = setTimeout(() => {
+      session.silenceTimer = null;
+      if (session.finished) return;
+      finishListening(session, 'silence');
+    }, SILENCE_MS);
+  }
 
+  // 듣기를 끝내고 지금까지 들은 문장으로 계산한다 (수동 종료·조용해서 자동 종료)
+  function finishListening(session, reason) {
+    if (!session || session.finished) return;
+    session.finished = true;
+    clearSessionTimers(session);
+    const rec = state.recognition;
+    if (state.session === session) state.session = null;
+    state.listening = false;
+    state.recognition = null;
+    setListeningUI(false);
+    if (reason !== 'error' && reason !== 'ended') {
+      try { if (rec) rec.stop(); } catch (e) {}
+    }
+    const value = dom.exprInput.value.trim();
+    if (session.hadResult && value) {
+      setStatus('');
+      runCalc();
+    } else if (reason === 'manual' || reason === 'silence') {
+      setStatus('못 들었어요. 다시 눌러 말해 주세요', 'guide');
+    } else {
+      setStatus('');
+    }
+  }
+
+  // event.results에서 지금까지의 문장을 다시 조립한다.
+  // (안드로이드 크롬은 결과 배열을 세션 전체 누적으로 줄 때도, 최근 조각만 줄 때도 있어 둘 다 처리)
+  function applySpeechResults(session, event) {
+    const results = (event && event.results) || [];
+    let builtFinal = '';
+    let builtInterim = '';
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      if (!r || !r[0]) continue;
+      const text = r[0].transcript || '';
+      if (!text.trim()) continue;
+      if (r.isFinal) builtFinal = appendSpeech(builtFinal, text);
+      else builtInterim = appendSpeech(builtInterim, text);
+    }
+    let nextFinal = session.finalText;
+    if (builtFinal) {
+      const cur = squeezeSpeech(nextFinal);
+      const bf = squeezeSpeech(builtFinal);
+      if (!cur) nextFinal = bf;
+      else if (bf.startsWith(cur)) nextFinal = bf;       // 누적 배열: 처음부터 다시 조립됨
+      else if (cur.startsWith(bf)) nextFinal = cur;      // 같은 내용이 반복 전달됨
+      else nextFinal = appendSpeech(cur, bf);            // 최근 조각만 새로 옴: 뒤에 이어 붙임
+    }
+    session.finalText = nextFinal;
+    return speechDisplay(session.finalText, builtInterim);
+  }
+
+  function launchRecognition(session, isFirst) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     let rec;
     try {
       rec = new SR();
     } catch (e) {
-      micFallback();
+      if (isFirst) micFallback();
+      else {
+        session.finished = true;
+        state.listening = false;
+        setListeningUI(false);
+        if (session.hadResult && dom.exprInput.value.trim()) { setStatus(''); runCalc(); }
+        else setStatus('못 들었어요. 다시 눌러 말해 주세요', 'guide');
+      }
       return;
     }
     state.recognition = rec;
     rec.lang = 'ko-KR';
     rec.interimResults = true;
-    rec.continuous = false;
+    rec.continuous = true;
     rec.maxAlternatives = 1;
 
-    let finalText = '';
-    let hadResult = false;
     let started = false;
-    let guardTimer = null;
+    const clearGuard = () => {
+      if (session.guardTimer) { clearTimeout(session.guardTimer); session.guardTimer = null; }
+    };
 
     rec.onstart = () => {
-      if (state.recognition !== rec) return;
+      if (session.finished || state.recognition !== rec) return;
       started = true;
-      if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
+      session.started = true;
+      clearGuard();
       state.listening = true;
-      setListeningUI(true);
-      setStatus('말씀하세요. 다 말하면 바로 계산돼요', 'listening');
+      setListeningUI(true, 'listening');
+      setStatus('말씀하세요. 다 말하면 잠시 뒤 계산돼요', 'listening');
+      if (session.hadResult) armSilence(session);  // 자동 재시작 뒤에도 조용해지면 마무리되게
     };
+
     rec.onresult = (event) => {
-      if (state.recognition !== rec) return;
-      let interim = '';
-      let finalPart = '';
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const r = event.results[i];
-        if (r.isFinal) finalPart += r[0].transcript;
-        else interim += r[0].transcript;
+      if (session.finished || state.recognition !== rec) return;
+      if (!started) {
+        // onstart 없이 결과가 먼저 오는 기기 대비
+        started = true;
+        session.started = true;
+        clearGuard();
+        state.listening = true;
+        setListeningUI(true, 'listening');
       }
-      hadResult = true;
-      if (finalPart) {
-        finalText += finalPart;
-        dom.exprInput.value = (finalText + interim).trim();
-        if (!interim) runCalc();
-      } else {
-        dom.exprInput.value = (finalText + interim).trim();
-      }
+      const value = applySpeechResults(session, event);
+      session.hadResult = true;
+      if (value) dom.exprInput.value = value;
+      armSilence(session);
     };
+
     rec.onerror = (event) => {
+      if (session.finished || state.recognition !== rec) return;
       const err = event && event.error;
-      if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
+      clearGuard();
       if (err === 'aborted') return;
-      state.listening = false;
-      state.recognition = null;
-      setListeningUI(false);
       if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture' || err === 'network' || err === 'language-not-supported') {
         state.voiceBlocked = true;
         micFallback();
-      } else if (err === 'no-speech') {
-        setStatus('소리가 들리지 않았어요. 다시 눌러 말해 주세요', 'guide');
-      } else {
-        setStatus('음성 인식을 쓸 수 없어요. 키보드 마이크(🎤) 버튼을 눌러 말씀하세요', 'guide');
-        focusInput();
+        return;
       }
+      if (err === 'no-speech') {
+        session.noSpeech = true;   // 뒤따르는 onend에서 마무리
+        return;
+      }
+      session.failed = true;       // 뒤따르는 onend에서 지금까지 문장으로 마무리
     };
+
     rec.onend = () => {
-      if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
-      const wasListening = state.listening;
+      if (state.recognition !== rec || session.finished) return;
+      clearGuard();
+      const had = session.hadResult;
+      // 사용자가 끈 것도, 조용해서 끝낸 것도 아닌데 브라우저가 먼저 끝냈다면
+      // 가볍게 다시 이어 듣는다 (최대 RESTART_MAX번, 그 뒤엔 들은 내용으로 계산).
+      if (had && !session.noSpeech && !session.failed && session.restarts < RESTART_MAX) {
+        state.recognition = null;
+        session.restarts++;
+        launchRecognition(session, false);
+        armSilence(session);
+        return;
+      }
       state.listening = false;
       state.recognition = null;
+      if (state.session === session) state.session = null;
+      session.finished = true;
+      clearSessionTimers(session);
       setListeningUI(false);
-      if (hadResult) {
+      if (had && dom.exprInput.value.trim()) {
         setStatus('');
-      } else if (wasListening) {
+        runCalc();
+      } else if (session.noSpeech) {
+        setStatus('소리가 들리지 않았어요. 다시 눌러 말해 주세요', 'guide');
+      } else if (session.failed) {
+        setStatus('음성 인식을 쓸 수 없어요. 키보드 마이크(🎤) 버튼을 눌러 말씀하세요', 'guide');
+        focusInput();
+      } else {
         setStatus('못 들었어요. 다시 눌러 말해 주세요', 'guide');
       }
     };
 
-    state.listening = true;
-    setListeningUI(true);
-    setStatus('준비 중…', 'listening');
-    guardTimer = setTimeout(() => {
-      guardTimer = null;
-      if (state.recognition !== rec || started) return;
+    session.guardTimer = setTimeout(() => {
+      session.guardTimer = null;
+      if (session.finished || state.recognition !== rec || started) return;
       try { rec.abort(); } catch (e) {}
-      state.voiceBlocked = true;
-      micFallback();
-    }, 3000);
+      state.recognition = null;
+      state.listening = false;
+      if (isFirst && !session.hadResult) {
+        state.voiceBlocked = true;
+        micFallback();
+        return;
+      }
+      session.finished = true;
+      if (state.session === session) state.session = null;
+      clearSessionTimers(session);
+      setListeningUI(false);
+      if (session.hadResult && dom.exprInput.value.trim()) {
+        setStatus('');
+        runCalc();
+      } else {
+        setStatus('못 들었어요. 다시 눌러 말해 주세요', 'guide');
+      }
+    }, GUARD_MS);
+
     try {
       rec.start();
     } catch (e) {
-      if (guardTimer) { clearTimeout(guardTimer); guardTimer = null; }
-      micFallback();
+      clearGuard();
+      state.recognition = null;
+      state.listening = false;
+      if (isFirst) micFallback();
+      else {
+        session.finished = true;
+        if (state.session === session) state.session = null;
+        setListeningUI(false);
+        if (session.hadResult && dom.exprInput.value.trim()) { setStatus(''); runCalc(); }
+        else setStatus('못 들었어요. 다시 눌러 말해 주세요', 'guide');
+      }
     }
+  }
+
+  function startMic() {
+    if (state.listening) {
+      // 듣는 중에 다시 누르면 수동 종료: 바로 stop()하고 지금까지 들은 문장으로 계산
+      if (state.session) finishListening(state.session, 'manual');
+      else { setListeningUI(false); setStatus(''); }
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || state.voiceBlocked) { micFallback(); return; }
+
+    const session = {
+      finalText: '',
+      hadResult: false,
+      started: false,
+      restarts: 0,
+      finished: false,
+      noSpeech: false,
+      failed: false,
+      guardTimer: null,
+      silenceTimer: null
+    };
+    state.session = session;
+    state.listening = true;
+    setListeningUI(true, 'starting');
+    setStatus('준비 중…', 'listening');
+    launchRecognition(session, true);
   }
 
   /* ---------- 버튼 동작 ---------- */
