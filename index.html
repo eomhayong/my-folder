@@ -195,7 +195,8 @@ h1 {
   box-shadow: 0 3px 0 rgba(15,33,69,.22);
   padding: 0 0 2px;
 }
-.op-btn:active { box-shadow: 0 0 0 rgba(15,33,69,.22); }
+.op-btn:active,
+.op-btn.is-pressed { box-shadow: 0 0 0 rgba(15,33,69,.22); }
 .op-btn[data-op="+"] { background: #DCFCE7; border-color: #15803D; color: #14532D; }
 .op-btn[data-op="-"] { background: #FFEDD5; border-color: #C2410C; color: #7C2D12; }
 .op-btn[data-op="×"] { background: #DBEAFE; border-color: #1D4ED8; color: #1E3A8A; }
@@ -1802,7 +1803,11 @@ const MarketParser = (() => {
 
   function focusInput() {
     try {
-      dom.exprInput.focus({ preventScroll: true });
+      // 이미 입력칸에 포커스가 있으면 focus()를 다시 부르지 않는다.
+      // (안드로이드 크롬에서 불필요한 focus() 재호출이 소프트 키보드 숫자/한글 상태를 리셋할 수 있음)
+      if (document.activeElement !== dom.exprInput) {
+        dom.exprInput.focus({ preventScroll: true });
+      }
       const len = dom.exprInput.value.length;
       dom.exprInput.setSelectionRange(len, len);
     } catch (e) {}
@@ -1968,8 +1973,26 @@ const MarketParser = (() => {
     });
 
     document.querySelectorAll('.op-btn').forEach(btn => {
-      btn.addEventListener('click', () => insertOperator(btn.getAttribute('data-op')));
+      // 연산자 버튼을 눌러도 입력칸 포커스를 뺏지 않게 한다.
+      // pointerdown/mousedown 기본 동작(포커스 이동)을 막으면 키보드가 열린 채 유지된다.
+      // touchstart preventDefault는 click까지 취소되므로 쓰지 않고, pointer 이벤트가 없는
+      // 구형 WebView는 뒤따르는 mousedown preventDefault로 포커스 이동만 막는다.
+      const keepInputFocus = (event) => { event.preventDefault(); };
+      btn.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        btn.classList.add('is-pressed');
+      });
+      btn.addEventListener('mousedown', keepInputFocus);
+      btn.addEventListener('click', () => {
+        btn.classList.remove('is-pressed');
+        insertOperator(btn.getAttribute('data-op'));
+      });
     });
+    const releaseOpButtons = () => {
+      document.querySelectorAll('.op-btn.is-pressed').forEach(b => b.classList.remove('is-pressed'));
+    };
+    document.addEventListener('pointerup', releaseOpButtons, true);
+    document.addEventListener('pointercancel', releaseOpButtons, true);
 
     dom.receivedInput.addEventListener('input', () => {
       const digits = dom.receivedInput.value.replace(/[^0-9]/g, '').slice(0, 9);
