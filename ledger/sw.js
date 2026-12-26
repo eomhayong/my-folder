@@ -1,7 +1,7 @@
 /* 의성상회 거래 장부 PWA 서비스 워커 — 오프라인에서도 바로 열리게
    이 파일은 /my-folder/ledger/ 아래에서만 동작한다(scope: ./).
    같은 출처의 다른 앱(루트 시장말 계산기, ac-tax) 캐시는 건드리지 않는다. */
-const CACHE_NAME = 'sales-ledger-cache-v1';
+const CACHE_NAME = 'sales-ledger-cache-v2';
 const CORE = [
   './',
   './index.html',

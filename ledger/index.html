@@ -225,7 +225,7 @@ button:disabled { opacity: .45; cursor: default; pointer-events: none; }
 .form-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mcount { font-size: 14px; font-weight: 600; color: var(--quiet); flex: none; }
-.linkbtn { min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--blue); text-decoration: underline; }
+.linkbtn { min-height: 44px; min-width: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--blue); text-decoration: underline; }
 
 /* ---------- forms ---------- */
 .form-card { display: flex; flex-direction: column; gap: 14px; }
@@ -446,6 +446,90 @@ input[type="date"].field::-webkit-calendar-picker-indicator { opacity: .6; }
 .bill-text { font-size: 15.5px; line-height: 1.55; min-height: 180px; background: var(--fill); }
 .import-box { background: var(--fill); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 
+/* ---------- quick find (header) ---------- */
+.quickbar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.quickbar .qv-wrap { flex: 1; min-width: 0; }
+.quickbar .qv-wrap .glyph { color: #4B5563; }
+.qv-input {
+  height: 44px; min-height: 44px; background: #FFFFFF; color: #0F172A;
+  border: 1px solid rgba(255, 255, 255, .6); padding-left: 38px; padding-top: 8px; padding-bottom: 8px;
+  font-size: 15px; font-weight: 600;
+}
+.qv-input::placeholder { color: #4B5563; font-weight: 500; }
+.qv-input:focus { border-color: #FFFFFF; background: #FFFFFF; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
+.qv-btn, .qv-go {
+  height: 44px; flex: none; border-radius: 12px; background: #FFFFFF; color: var(--header-2);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.qv-btn { width: 44px; }
+.qv-btn .glyph { width: 22px; height: 22px; }
+.qv-go { padding: 0 11px; font-size: 14.5px; font-weight: 800; }
+.qv-btn.is-listening { background: #FDE68A; color: #78350F; animation: vpulse 1s ease-out infinite; }
+.qv-btn:active, .qv-go:active { background: #E2E8F0; }
+.qv-status {
+  margin-top: 8px; padding: 7px 10px; border-radius: 10px;
+  background: rgba(0, 0, 0, .30); color: #FFFFFF; font-size: 13.5px; font-weight: 600; line-height: 1.4;
+}
+@keyframes vpulse {
+  0% { box-shadow: 0 0 0 0 rgba(253, 224, 71, .6); }
+  70% { box-shadow: 0 0 0 8px rgba(253, 224, 71, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0); }
+}
+
+/* ---------- voice input card ---------- */
+.voice-card { display: flex; flex-direction: column; gap: 10px; }
+.voice-big { width: 100%; }
+.voice-big .glyph { width: 22px; height: 22px; }
+.voice-big.is-listening { background: var(--solid-red); box-shadow: 0 0 0 4px var(--red-bd); }
+.voice-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.voice-row .field { flex: 1; min-width: 0; font-size: 16px; }
+.voice-go { flex: none; min-width: 44px; padding: 0 12px; white-space: nowrap; }
+.voice-status { min-height: 0; }
+.voice-status:empty { display: none; }
+.voice-status[data-state="listening"] { color: var(--blue); font-weight: 700; }
+.voice-status[data-state="guide"] { color: var(--amber); font-weight: 700; }
+.vbanner {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px;
+  background: var(--green-bg); border: 1px solid var(--green-bd);
+}
+.vbanner.warn { background: var(--amber-bg); border-color: var(--amber-bd); }
+.vbanner .vb-title { font-size: 15px; font-weight: 800; color: var(--green); }
+.vbanner.warn .vb-title { color: var(--amber); }
+.vbanner .vb-line { font-size: 15px; font-weight: 700; line-height: 1.45; }
+.vbanner .vb-msg { font-size: 13.5px; color: var(--quiet); line-height: 1.45; }
+
+/* ---------- find result ---------- */
+#findPanel { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; min-width: 0; }
+.find-top { display: flex; flex-direction: column; gap: 12px; }
+.find-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.find-head-main { min-width: 0; }
+.find-title { font-size: 22px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
+.find-month { font-size: 14.5px; font-weight: 700; color: var(--quiet); margin-top: 2px; }
+.find-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.find-m { min-width: 0; padding: 13px 12px; border-radius: 16px; border: 1.5px solid transparent; }
+.find-m .fl { font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+.find-m .fv { font-size: clamp(17px, 5.2vw, 26px); font-weight: 800; letter-spacing: -.015em; line-height: 1.2; margin-top: 3px; }
+.find-m .fv .unit { font-size: .58em; font-weight: 700; margin-left: 2px; letter-spacing: 0; }
+.find-m .fs { font-size: 12.5px; font-weight: 600; line-height: 1.4; margin-top: 3px; opacity: .92; }
+.find-m.fm-sales { grid-column: 1 / -1; }
+.find-m.fm-sales .fv { font-size: clamp(24px, 7.4vw, 36px); }
+.find-m.fm-debt { grid-column: 1 / -1; }
+.fm-sales { background: var(--blue-bg); border-color: var(--blue-bd); color: var(--blue); }
+.fm-collect { background: var(--green-bg); border-color: var(--green-bd); color: var(--green); }
+.fm-credit { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber); }
+.fm-debt { background: var(--red-bg); border-color: var(--red-bd); color: var(--red); }
+.find-cands { display: flex; flex-direction: column; gap: 8px; }
+.find-cand { width: 100%; justify-content: flex-start; padding: 0 14px; }
+.find-list { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; }
+.find-list .ledger-row { padding: 4px 0; }
+.find-list .ledger-row + .ledger-row { border-top: 1px solid var(--line); }
+.find-list .lr-title { flex-wrap: wrap; }
+.find-note { font-size: 14px; color: var(--quiet); line-height: 1.45; }
+@media (max-width: 359px) {
+  .find-grid { grid-template-columns: 1fr; }
+  .voice-go span { display: none; }
+}
+
 /* ---------- tab bar ---------- */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
@@ -504,15 +588,27 @@ input[type="date"].field::-webkit-calendar-picker-indicator { opacity: .6; }
   <symbol id="glyph-briefcase" viewBox="0 0 24 24"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3.5 12.5h17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
   <symbol id="glyph-receipt" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-2.2-1.7-2.2 1.7-2.2-1.7-2.2 1.7-2.2-1.7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9.5 8h5M9.5 11.5h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
   <symbol id="glyph-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="glyph-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="glyph-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 <div class="app">
   <header class="topbar">
     <div class="brand" id="brand">의성상회 거래 장부</div>
     <div class="monthbar" id="monthbar"></div>
+    <div class="quickbar" role="search" aria-label="말로 업체·월별 현황 찾기">
+      <div class="search-wrap qv-wrap">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+        <input id="quickFindText" class="field qv-input" type="search" placeholder="업체·달 말로 찾기" aria-label="업체·월별 현황 빠른 검색" enterkeyhint="search" autocomplete="off">
+      </div>
+      <button type="button" class="qv-btn" data-act="voiceFindQuick" aria-label="말로 업체·월별 현황 찾기" aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-mic"></use></svg></button>
+      <button type="button" class="qv-go" data-act="findRun">찾기</button>
+    </div>
+    <div id="quickStatus" class="qv-status" role="status" aria-live="polite" hidden></div>
     <div id="monthpicker"></div>
   </header>
   <main>
     <section id="summary" aria-label="이번 달 요약"></section>
+    <section id="findPanel" aria-label="말로 찾은 현황" hidden></section>
     <section id="tabpanel" role="tabpanel"></section>
   </main>
 </div>
@@ -665,6 +761,328 @@ function monthEntries(txs, pays, month) {
     return a.kind === 'pay' ? -1 : 1;
   });
   return rows;
+}
+
+/* ===== 말로 입력·찾기 규칙 파서 (오프라인, AI·네트워크 호출 없음) ===== */
+var KO_DIGIT_MAP = { '영': 0, '공': 0, '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '륙': 6, '칠': 7, '팔': 8, '구': 9 };
+var KO_UNIT_MAP = { '십': 10, '백': 100, '천': 1000 };
+
+/* 한국어 금액 표현 → 숫자 (7만원, 칠만원, 12만5천원, 35,000원, 오천원 …) */
+function koAmountValue(str) {
+  var s = String(str == null ? '' : str).replace(/[\s,]/g, '').replace(/원$/, '');
+  if (!s) return NaN;
+  if (/^[0-9]+(\.[0-9]+)?$/.test(s)) return Number(s);
+  var total = 0, section = 0, num = 0, hasNum = false, any = false;
+  for (var i = 0; i < s.length; i++) {
+    var ch = s.charAt(i);
+    if (ch >= '0' && ch <= '9') { num = num * 10 + Number(ch); hasNum = true; any = true; continue; }
+    if (KO_DIGIT_MAP[ch] != null) { num = KO_DIGIT_MAP[ch]; hasNum = true; any = true; continue; }
+    if (KO_UNIT_MAP[ch]) { section += (hasNum ? num : 1) * KO_UNIT_MAP[ch]; num = 0; hasNum = false; any = true; continue; }
+    if (ch === '만') { section += hasNum ? num : 0; if (section === 0) section = 1; total += section * 10000; section = 0; num = 0; hasNum = false; any = true; continue; }
+    if (ch === '억') { section += hasNum ? num : 0; if (section === 0) section = 1; total = (total + section) * 100000000; section = 0; num = 0; hasNum = false; any = true; continue; }
+    return NaN;
+  }
+  if (!any) return NaN;
+  return total + section + num;
+}
+
+/* 한 토큰이 금액인지 판단해 숫자를 돌려준다 (금액이 아니면 null) */
+function isAmountToken(raw) {
+  var c = String(raw == null ? '' : raw).replace(/[.,!?~"'()]/g, '');
+  if (!c) return null;
+  var hadWon = /원$/.test(c);
+  var body = hadWon ? c.slice(0, -1) : c;
+  var body2 = body.replace(/,/g, '');
+  if (!/^(?:[0-9]+(?:\.[0-9]+)?|[0-9영공일이삼사오육륙칠팔구십백천만억]+)$/.test(body2)) return null;
+  var v = koAmountValue(c);
+  if (!isFinite(v) || v <= 0) return null;
+  var hasBigUnit = /[만천백십억]/.test(body2);
+  if (v < 100 && !hasBigUnit && !hadWon) return null;   /* '10'이나 '오' 같은 작은 수는 금액으로 보지 않는다 */
+  return v;
+}
+
+function voiceCleanToken(raw) {
+  return String(raw == null ? '' : raw).replace(/^["'(\[]+/, '').replace(/["')\].,!?~]+$/, '');
+}
+function voiceStripParticle(w) {
+  var s = String(w || '');
+  var out = s.replace(/(에서|한테|에게서|에게|께서|께|으로|로|와|과|은|는|이|가|을|를|의|에|도|만)$/, '');
+  return out || s;
+}
+function voiceNorm(s) {
+  return String(s == null ? '' : s).toLowerCase().replace(/[\s,.'"()\[\]!?~·\-]+/g, '');
+}
+
+/* 문장 안에 들어 있는 등록 업체 이름 찾기 (공백·조사 무시, 더 긴 이름 우선) */
+function voiceFindCustHits(customers, text) {
+  var nt = voiceNorm(text);
+  var out = [];
+  (customers || []).forEach(function (c) {
+    var nn = voiceNorm(c.name);
+    if (nn && nt.indexOf(nn) >= 0) out.push({ cust: c, len: nn.length });
+  });
+  out.sort(function (a, b) { return b.len - a.len; });
+  var keep = [];
+  out.forEach(function (h) {
+    var nn = voiceNorm(h.cust.name);
+    var covered = false;
+    for (var i = 0; i < keep.length; i++) {
+      if (voiceNorm(keep[i].cust.name).indexOf(nn) >= 0) { covered = true; break; }
+    }
+    if (!covered) keep.push(h);
+  });
+  return keep.map(function (h) { return h.cust; });
+}
+
+/* 문장 속에서 업체 이름에 해당하는 토큰들을 표시한다 (조사·공백 허용) */
+function voiceMarkNameTokens(tokens, name) {
+  var nn = voiceNorm(voiceStripParticle(name));
+  if (!nn) return false;
+  for (var i = 0; i < tokens.length; i++) {
+    var acc = '';
+    for (var j = i; j < tokens.length && j <= i + 3; j++) {
+      var tk = tokens[j];
+      if (tk.kind === 'amount' || tk.kw) break;
+      var part = voiceStripParticle(voiceCleanToken(tk.raw));
+      acc += voiceNorm(j === i ? voiceStripParticle(tk.raw) : part);
+      if (!acc) continue;
+      if (nn.indexOf(acc) !== 0) break;
+      if (acc.length >= nn.length) {
+        for (var k = i; k <= j; k++) { tokens[k].kind = 'name'; }
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function editDistance(a, b) {
+  var m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  var prev = [], cur = [], i, j;
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (j = 1; j <= n; j++) {
+      var cost = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    for (j = 0; j <= n; j++) prev[j] = cur[j];
+  }
+  return prev[n];
+}
+
+/* --- 말로 거래 입력: "신녕상회 고추 10근 7만원 외상" --- */
+function parseVoiceTx(text, customers, opts) {
+  opts = opts || {};
+  var raw = String(text || '').replace(/\s+/g, ' ').trim();
+  var res = {
+    kind: 'tx', raw: raw, custId: '', custName: '', isNewCust: false,
+    item: '', total: 0, paid: 0, payMode: 'credit', payMethod: '현금', payAmount: 0,
+    amounts: [], warnings: [], hasExplicitPay: false, dateOffset: 0
+  };
+  if (!raw) return res;
+  if (/그제|그저께/.test(raw)) res.dateOffset = -2;
+  else if (/어제/.test(raw)) res.dateOffset = -1;
+
+  var parts = raw.split(' ');
+  var tokens = [];
+  var amounts = [];
+  var hitCollect = false, hitPartial = false, hitCredit = false, hitFull = false, hitDeposit = false, method = '';
+  parts.forEach(function (p) {
+    var c = voiceCleanToken(p);
+    if (!c) return;
+    var amt = isAmountToken(c);
+    var tk = { raw: p, clean: c, kind: '', kw: '' };
+    if (amt != null) {
+      tk.kind = 'amount';
+      tk.amount = amt;
+      amounts.push(amt);
+      tokens.push(tk);
+      return;
+    }
+    var w = c.replace(/(으로|로|요|입니다|이에요|예요)$/g, '');
+    if (/^(수금|외상값|외상대금|외상금|외상돈|미수금|받을돈|받은돈|밀린돈|상환|돌려받)/.test(w) || /수금|갚았|갚아|갚을/.test(w)) {
+      tk.kw = 'collect'; hitCollect = true;
+    } else if (/^(일부|부분|나눠)/.test(w)) {
+      tk.kw = 'partial'; hitPartial = true;
+    } else if (/^(외상|달아|미수|빚)/.test(w)) {
+      tk.kw = 'credit'; hitCredit = true;
+    } else if (/^(완납|완불|현금|카드|계좌|송금|통장|받음|받았|결제|다받|입금했|입금됐|냈)/.test(w)) {
+      tk.kw = 'full'; hitFull = true;
+      if (/현금/.test(w)) method = '현금';
+      else if (/카드/.test(w)) method = '카드';
+      else if (/계좌|이체|송금|통장/.test(w)) method = '계좌이체';
+    } else if (/입금/.test(w)) {
+      tk.kw = 'deposit'; hitDeposit = true;
+    } else if (/^(어제|오늘|그제|그저께)$/.test(w)) {
+      tk.kw = 'when';
+    }
+    tokens.push(tk);
+  });
+
+  /* 업체: 등록된 업체 이름 우선 매칭, 없으면 첫 내용 토큰을 새 업체 이름으로 */
+  var hits = voiceFindCustHits(customers, raw);
+  var matched = hits.length ? hits[0] : null;
+  if (matched) {
+    res.custId = matched.id;
+    res.custName = matched.name;
+    voiceMarkNameTokens(tokens, matched.name);
+  }
+  var content = tokens.filter(function (t) { return t.kind !== 'amount' && t.kind !== 'name' && !t.kw; });
+  if (!matched) {
+    if (content.length) {
+      res.custName = voiceStripParticle(voiceCleanToken(content[0].raw));
+      res.isNewCust = true;
+      content[0].kind = 'name';
+      content = content.slice(1);
+    }
+  }
+  res.item = content.map(function (t) { return t.clean; }).join(' ');
+  res.amounts = amounts.slice();
+
+  var hasItem = !!res.item;
+  var isPay = hitCollect || (!hasItem && !hitCredit && !hitPartial && hitDeposit && !/완납|완불|현금|카드|계좌/.test(raw));
+  if (isPay) {
+    res.kind = 'pay';
+    res.payAmount = amounts.length ? amounts[0] : 0;
+    res.payMethod = method || '현금';
+    res.payMode = 'pay';
+    if (!res.custName) res.warnings.push('업체 이름을 찾지 못했어요');
+    if (!res.payAmount) res.warnings.push('금액을 찾지 못했어요');
+    return res;
+  }
+
+  var a0 = amounts.length ? amounts[0] : 0;
+  var a1 = amounts.length > 1 ? amounts[1] : 0;
+  var total = a0, paid = 0, mode = 'credit';
+  if (amounts.length >= 2) {
+    total = a0; paid = a1;
+    if (paid >= total) { var sw = total; total = paid; paid = sw; }
+    mode = 'partial';
+  } else if (hitPartial) {
+    mode = 'partial'; paid = 0;
+    res.warnings.push('받은 금액을 찾지 못했어요');
+  } else if (hitCredit) {
+    mode = 'credit'; paid = 0;
+  } else if (hitFull || hitDeposit) {
+    mode = 'full'; paid = total;
+    res.hasExplicitPay = true;
+  } else {
+    mode = 'credit'; paid = 0;   /* 결제 말이 없으면 외상으로 채운다 */
+  }
+  res.total = total;
+  res.paid = mode === 'full' ? total : (mode === 'partial' ? Math.min(paid, total) : 0);
+  res.payMode = mode;
+  res.payMethod = mode === 'credit' ? '' : (method || '현금');
+  if (!res.custName) res.warnings.push('업체 이름을 찾지 못했어요');
+  if (!res.total) res.warnings.push('금액을 찾지 못했어요');
+  if (!res.item) res.warnings.push('품목은 비워 두었어요');
+  return res;
+}
+
+/* --- 말로 업체·월별 현황 찾기: "신녕상회 12월 매출 현황 알려줘" --- */
+var VOICE_QUERY_STOP = ['매출액', '매출', '현황', '알려줘', '알려', '알려주세요', '보여줘', '보여', '보여주세요', '내역', '거래내역', '거래', '미수금', '미수', '외상값', '외상금', '외상대금', '외상', '수금', '입금', '얼마야', '얼마예요', '얼마인가요', '얼마', '총', '전체', '합계', '정리', '장부', '찾아줘', '찾아', '검색', '요약', '리포트', '누적', '잔액', '잔고', '밀린', '해줘', '줘', '봐줘', '봐', '좀', '한번', '어때', '어때요', '상태', '얼마나', '되나', '돼', '년', '월', '달', '이번', '지난', '다음', '현재', '모두', '다'];
+function parseVoiceQuery(text, customers, opts) {
+  opts = opts || {};
+  var nowYm = opts.nowYm || opts.month || '';
+  var year = Number(opts.year || (opts.month ? String(opts.month).slice(0, 4) : String(nowYm).slice(0, 4)));
+  var raw = String(text || '').replace(/\s+/g, ' ').trim();
+  var res = { raw: raw, month: null, custId: '', custName: '', custQuery: '', candidates: [], notFound: false, scope: 'all', intent: 'all', suggested: false };
+  if (!raw) return res;
+  var t = raw;
+  var mm, month = null;
+  if ((mm = t.match(/(20\d{2}|\d{2})\s*년\s*(\d{1,2})\s*월/))) {
+    var yy = Number(mm[1]); if (yy < 100) yy += 2000;
+    var mo = Number(mm[2]);
+    if (mo >= 1 && mo <= 12) month = yy + '-' + pad2(mo);
+  } else if ((mm = t.match(/(\d{1,2})\s*월/))) {
+    var mo2 = Number(mm[1]);
+    if (mo2 >= 1 && mo2 <= 12 && year) month = year + '-' + pad2(mo2);
+  } else if (/(이번\s*달|이번달|당월|금월|현재\s*달|이달)/.test(t)) {
+    month = nowYm || null;
+  } else if (/(지난\s*달|지난달|전월|저번\s*달|저번달|전\s*달|앞\s*달)/.test(t)) {
+    month = nowYm ? addMonths(nowYm, -1) : null;
+  } else if (/(다음\s*달|다음달|내달|담\s*달)/.test(t)) {
+    month = nowYm ? addMonths(nowYm, 1) : null;
+  }
+  if (month) res.month = month;
+  if (/(미수|외상|잔액|잔고|밀린|받을|못\s*받)/.test(t)) res.intent = 'debt';
+  else if (/(매출|수금|입금|현황|내역|거래|정리|요약|리포트)/.test(t)) res.intent = 'summary';
+
+  var hits = voiceFindCustHits(customers, raw);
+  if (hits.length === 1) {
+    res.custId = hits[0].id; res.custName = hits[0].name; res.scope = 'cust';
+    return res;
+  }
+  if (hits.length > 1) {
+    res.candidates = hits.map(function (c) { return { id: c.id, name: c.name }; });
+    return res;
+  }
+  var cleaned = t
+    .replace(/(20\d{2}|\d{2})\s*년\s*\d{1,2}\s*월/g, ' ')
+    .replace(/\d{1,2}\s*월/g, ' ')
+    .replace(/(이번\s*달|이번달|당월|금월|현재\s*달|이달|지난\s*달|지난달|전월|저번\s*달|저번달|전\s*달|앞\s*달|다음\s*달|다음달|내달|담\s*달)/g, ' ');
+  var words = cleaned.split(/[\s,?!~.]+/).filter(Boolean);
+  var left = [];
+  words.forEach(function (w) {
+    var p = voiceStripParticle(w);
+    if (VOICE_QUERY_STOP.indexOf(w) >= 0 || VOICE_QUERY_STOP.indexOf(p) >= 0) return;
+    if (p) left.push(p);
+  });
+  var custQuery = left.join('').trim();
+  res.custQuery = custQuery;
+  if (!custQuery) { res.scope = 'all'; return res; }
+  var nq = voiceNorm(custQuery);
+  var partialHits = (customers || []).filter(function (c) {
+    var nn = voiceNorm(c.name);
+    return nn && (nn.indexOf(nq) >= 0 || nq.indexOf(nn) >= 0);
+  });
+  if (partialHits.length === 1) {
+    res.custId = partialHits[0].id; res.custName = partialHits[0].name; res.scope = 'cust'; res.custQuery = '';
+    return res;
+  }
+  if (partialHits.length > 1) {
+    res.candidates = partialHits.map(function (c) { return { id: c.id, name: c.name }; });
+    return res;
+  }
+  var sim = [];
+  (customers || []).forEach(function (c) {
+    var nn = voiceNorm(c.name);
+    if (nn.length >= 3 && nq.length >= 2 && Math.abs(nn.length - nq.length) <= 2 && editDistance(nn, nq) <= 1) {
+      sim.push({ id: c.id, name: c.name });
+    }
+  });
+  if (sim.length) { res.candidates = sim; res.suggested = true; return res; }
+  res.notFound = true;
+  return res;
+}
+
+/* 한 업체의 해당 월 말로 찾기 결과 요약 (화면 표시용 숫자 묶음) */
+function voiceFindSummary(customers, txs, pays, month, custId) {
+  var st = computeStats(customers, txs, pays, month);
+  var isCust = !!custId;
+  var s = isCust ? statOf(st, custId) : null;
+  var t = st.totals;
+  return {
+    month: month,
+    isCust: isCust,
+    sales: isCust ? s.sales : t.sales,
+    collected: isCust ? s.collected : t.collected,
+    paidAtSale: isCust ? s.paidAtSale : t.paidAtSale,
+    paySum: isCust ? s.paySum : t.paySum,
+    credit: isCust ? s.credit : t.credit,
+    carryIn: isCust ? s.carryIn : t.carryIn,
+    debt: isCust ? Math.max(0, s.balance) : t.debtTotal,
+    advance: isCust ? Math.max(0, -s.balance) : t.advanceTotal,
+    balance: isCust ? s.balance : t.balance,
+    monthCount: isCust ? s.monthCount : t.monthCount,
+    creditCount: isCust ? s.creditCount : t.creditCount,
+    payCount: isCust ? s.payCount : t.payCount,
+    activeCusts: t.activeCusts,
+    debtCusts: t.debtCusts
+  };
 }
 
 function csvCell(v) {
@@ -879,6 +1297,10 @@ function makeDemoData(todayIn) {
     confirmDelLog: null,
     convert: null,
     editingPay: null,
+    voiceTxText: '',
+    voiceTx: null,
+    findText: '',
+    find: null,
     manage: {
       addOpen: false, addName: '', addPhone: '', addMemo: '',
       editCustId: null, editName: '', editPhone: '', editMemo: '',
@@ -900,6 +1322,7 @@ function makeDemoData(todayIn) {
   }
   function resetUiAfterDataChange() {
     ui.openCust = null; ui.collect = null; ui.openRow = null; ui.confirmDelLog = null; ui.convert = null; ui.editingPay = null; ui.confirmDelTx = null;
+    ui.voiceTx = null; ui.voiceTxText = ''; ui.find = null;
     ui.manage.addOpen = false; ui.manage.addName = ''; ui.manage.addPhone = ''; ui.manage.addMemo = '';
     ui.manage.editCustId = null; ui.manage.delCustId = null; ui.manage.delBlockedId = null;
     ui.manage.importPreview = null; ui.manage.resetOpen = false; ui.manage.billCustId = ''; ui.manage.billText = '';
@@ -1103,6 +1526,7 @@ function makeDemoData(todayIn) {
     var editing = !!f.editId;
     var h = '';
     if (isStoreEmpty() && !ui.onboardDismissed) h += emptyCardHTML();
+    h += voiceCardHTML();
     h += '<form class="card form-card" id="txForm" autocomplete="off" novalidate>';
     h += '<div class="form-head"><div class="card-title">' + (editing ? '거래 수정' : '오늘 거래 입력') + '</div>' + (editing ? '<button type="button" class="linkbtn" data-act="cancelEdit">수정 취소</button>' : '') + '</div>';
     h += '<label class="fld"><span class="fld-label">거래일</span><input class="field" type="date" data-bind="form.date" value="' + esc(f.date) + '" required></label>';
@@ -1140,6 +1564,473 @@ function makeDemoData(todayIn) {
     });
     h += '</div>';
     return h;
+  }
+
+  /* ---------- 말로 입력 (입력 탭 상단) ---------- */
+  function voiceCardHTML() {
+    var h = '<div class="card voice-card" id="voiceTxCard">';
+    h += '<div class="form-head"><div class="card-title">말로 거래 입력</div>' + (ui.voiceTx ? '<button type="button" class="linkbtn" data-act="voiceTxClear">지우기</button>' : '') + '</div>';
+    h += '<button type="button" class="btn key big voice-big" data-act="voiceTx" aria-pressed="false">' + glyph('mic') + '<span class="v-label" data-idle="말로 입력">말로 입력</span></button>';
+    h += '<div class="voice-row"><input id="voiceTxText" class="field" type="text" value="' + esc(ui.voiceTxText) + '" placeholder="예) 신녕상회 고추 10근 7만원 외상" aria-label="말로 입력한 문장" enterkeyhint="done" autocomplete="off">';
+    h += '<button type="button" class="btn fill voice-go" data-act="voiceTxParse" aria-label="이 문장 장부 입력칸에 채우기">' + glyph('check') + '<span>채우기</span></button></div>';
+    h += '<div id="voiceTxStatus" class="hint voice-status" role="status" aria-live="polite"></div>';
+    if (ui.voiceTx) h += voiceBannerHTML(ui.voiceTx);
+    h += '<div class="hint">말하거나 직접 적고 [채우기]를 누르면 아래 입력칸에 자동으로 채워요. 저장은 직접 [저장]을 눌러야 해요.</div>';
+    h += '</div>';
+    return h;
+  }
+  function voiceBannerHTML(vt) {
+    var r = vt && vt.r;
+    if (!r) return '';
+    var warns = (r.warnings || []).slice();
+    var h = '';
+    if (r.kind === 'pay') {
+      if (r.savedToCollect) {
+        h += '<div class="vbanner" id="voiceTxBanner" role="status">';
+        h += '<div class="vb-title">수금으로 알아들었어요 — 확인 후 [입금 저장]을 누르세요</div>';
+        h += '<div class="vb-line">' + esc(r.custName) + ' · 수금 ' + fmtWon(r.payAmount) + '원 · ' + esc(r.payMethod || '현금') + '</div>';
+        h += '<div class="vb-msg">아래 수금 처리 칸에 채워 두었어요. 맞는지 보고 [입금 저장]을 눌러 주세요.</div>';
+        h += '</div>';
+      } else {
+        h += '<div class="vbanner warn" id="voiceTxBanner" role="status">';
+        h += '<div class="vb-title">수금으로 알아들었지만 업체를 찾지 못했어요</div>';
+        h += '<div class="vb-line">' + esc(r.custName || '업체?') + ' · 수금 ' + fmtWon(r.payAmount || 0) + '원</div>';
+        h += '<div class="vb-msg">' + esc(warns.join(' ') || '업체를 찾지 못했어요. 업체 이름을 확인해 주세요.') + '</div>';
+        h += '</div>';
+      }
+      return h;
+    }
+    var curNew = !r.custId || !getCust(r.custId);
+    var warn = warns.length > 0 || !r.total;
+    h += '<div class="vbanner' + (warn ? ' warn' : '') + '" id="voiceTxBanner" role="status">';
+    h += '<div class="vb-title">' + (warn ? '일부만 알아들었어요 — 확인해 주세요' : '입력칸에 채웠어요 — 확인 후 [저장]을 누르세요') + '</div>';
+    var lines = [];
+    lines.push('업체 ' + (r.custName ? (curNew ? '「' + r.custName + '」 (새 업체)' : r.custName) : '못 찾음'));
+    if (r.item) lines.push('품목 ' + r.item);
+    if (r.total) lines.push('금액 ' + fmtWon(r.total) + '원');
+    var modeLabel = r.payMode === 'full' ? ('완납' + (r.payMethod ? ' · ' + r.payMethod : '')) : r.payMode === 'partial' ? ('일부입금 ' + fmtWon(r.paid) + '원 · 외상 ' + fmtWon(Math.max(0, r.total - r.paid)) + '원') : '외상';
+    lines.push('결제 ' + modeLabel);
+    h += '<div class="vb-line">' + esc(lines.join(' · ')) + '</div>';
+    var msgs = [];
+    if (curNew && r.custName) msgs.push('새 업체는 아래 [이 업체 추가]를 누른 뒤 저장해 주세요.');
+    if (r.total && r.payMode === 'credit' && !r.hasExplicitPay) msgs.push('결제 말이 없어 외상으로 채웠어요. 다르면 결제 방식을 바꿔 주세요.');
+    warns.forEach(function (w) { msgs.push(w); });
+    if (msgs.length) h += '<div class="vb-msg">' + esc(msgs.join(' ')) + '</div>';
+    h += '</div>';
+    return h;
+  }
+
+  function applyVoiceTx(r) {
+    var f = ui.form;
+    f.editId = null;
+    f.custId = r.custId || '__new__';
+    f.newCustName = r.custId ? '' : (r.custName || '');
+    f.newCustPhone = '';
+    f.item = r.item || '';
+    f.qty = '1';
+    var total = r.total || 0;
+    f.unitPrice = total ? String(total) : '';
+    f.total = total ? String(total) : '';
+    f.totalManual = false;
+    f.payMode = r.payMode || 'credit';
+    f.partialPaid = r.payMode === 'partial' ? String(r.paid || '') : '';
+    f.payMethod = r.payMethod || '현금';
+    if (r.dateOffset) {
+      var d = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + r.dateOffset);
+      f.date = ymdOf(d);
+    } else {
+      f.date = todayStr();
+    }
+  }
+
+  function handleVoiceTxText(text) {
+    var t = squeezeSpeech(text);
+    if (!t) { toast('먼저 단추를 눌러 말하거나 문장을 적어 주세요'); return; }
+    ui.voiceTxText = t;
+    var r = parseVoiceTx(t, S.customers, { today: todayStr() });
+    var vt = { text: t, r: r };
+    ui.voiceTx = vt;
+    if (r.kind === 'pay') {
+      var c = r.custId ? getCust(r.custId) : null;
+      if (c && r.payAmount > 0) {
+        r.savedToCollect = true;
+        r.warnings = [];
+        ui.tab = 'custs'; ui.find = null; ui.monthPicker = false; ui.openCust = c.id; ui.custFilter = 'all';
+        ui.collect = { custId: c.id, amount: String(r.payAmount), date: todayStr(), method: r.payMethod || '현금', note: '외상 수금' };
+        renderAll();
+        setTimeout(function () { var b = $('collectBox'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }, 60);
+        toast(c.name + ' 수금 ' + fmtWon(r.payAmount) + '원을 채웠어요 — 확인 후 [입금 저장]');
+      } else {
+        r.savedToCollect = false;
+        if (!r.warnings.length) r.warnings.push('업체를 찾지 못했어요');
+        rerenderTab();
+        toast('수금할 업체를 찾지 못했어요');
+      }
+      return;
+    }
+    applyVoiceTx(r);
+    ui.onboardDismissed = true;
+    rerenderTab();
+    setTimeout(function () { var b = $('voiceTxBanner'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }, 40);
+    if (r.total > 0) toast('입력칸에 채웠어요 — 확인 후 저장을 눌러 주세요');
+    else toast('금액을 찾지 못했어요 — 문장을 확인해 주세요');
+  }
+
+  /* ---------- 말로 업체·월별 현황 찾기 결과 ---------- */
+  function findToolHTML() {
+    var h = '<div class="card toolcard voice-card" id="findCard">';
+    h += '<div class="card-title">말로 업체·월별 현황 찾기</div>';
+    h += '<button type="button" class="btn key big voice-big" data-act="voiceFind" aria-pressed="false">' + glyph('mic') + '<span class="v-label" data-idle="음성으로 업체 찾기">음성으로 업체 찾기</span></button>';
+    h += '<div class="voice-row"><input id="findText" class="field" type="search" value="' + esc(ui.findText) + '" placeholder="예) 신녕상회 12월 매출 현황 알려줘" aria-label="업체·월별 현황 검색어" enterkeyhint="search" autocomplete="off">';
+    h += '<button type="button" class="btn fill voice-go" data-act="findRun" aria-label="찾기">' + glyph('search') + '<span>찾기</span></button></div>';
+    h += '<div id="findStatus" class="hint voice-status" role="status" aria-live="polite"></div>';
+    h += '<div class="hint">“신녕상회 12월 매출 현황 알려줘” · “한빛식당 지난달 내역” · “12월 전체 매출” · “신녕상회 미수금”</div>';
+    h += '</div>';
+    return h;
+  }
+  function findRowHTML(r, showCust) {
+    var inner = ledgerRowHTML(r);
+    if (!showCust) return inner;
+    return inner.replace('<span class="lr-title">', '<span class="lr-title">' + esc(custNameOf(S.customers, r.obj.custId)) + ' · ');
+  }
+  function findPanelHTML() {
+    var f = ui.find;
+    if (!f) return '';
+    var h = '';
+    if (f.candidates && f.candidates.length) {
+      h += '<div class="card find-top">';
+      h += '<div class="find-head"><div class="find-head-main"><div class="find-title">어느 업체인가요?</div><div class="find-month">' + (f.suggested ? '비슷한 이름의 업체가 있어요' : '「' + esc(f.custQuery || f.raw) + '」에 맞는 업체가 여러 곳이에요') + '</div></div><button type="button" class="linkbtn" data-act="closeFind">닫기</button></div>';
+      h += '<div class="find-cands">';
+      f.candidates.forEach(function (c) {
+        h += '<button type="button" class="btn fill find-cand" data-act="findPickCust" data-id="' + esc(c.id) + '">' + esc(c.name) + '</button>';
+      });
+      h += '</div><div class="hint">맞는 업체 이름을 눌러 주세요.</div></div>';
+      return h;
+    }
+    if (f.notFound) {
+      h += '<div class="card find-top">';
+      h += '<div class="find-head"><div class="find-head-main"><div class="find-title">업체를 찾지 못했어요</div></div><button type="button" class="linkbtn" data-act="closeFind">닫기</button></div>';
+      h += '<div class="confirm-text">등록된 업체 중 \'' + esc(f.custQuery || f.raw) + '\'를 찾지 못했어요.</div>';
+      h += '<div class="hint">업체 이름을 다시 말하거나 업체별 화면에서 이름을 확인해 주세요.</div>';
+      h += '<div class="btn-row wrap"><button type="button" class="btn fill" data-act="findAllMonth">' + esc(monthLabel(f.month || ui.month)) + ' 전체 현황 보기</button></div>';
+      h += '</div>';
+      return h;
+    }
+    var cust = (f.scope === 'cust' && f.custId) ? getCust(f.custId) : null;
+    var sum = voiceFindSummary(S.customers, S.txs, S.pays, ui.month, cust ? f.custId : '');
+    var mn = monthShort(ui.month);
+    var mLbl = ui.month === NOW_YM ? '이번 달' : mn;
+    var title = cust ? cust.name : monthLabel(ui.month) + ' 전체';
+    h += '<div class="card find-top">';
+    h += '<div class="find-head"><div class="find-head-main"><div class="find-title" id="findTitle">' + esc(title) + '</div><div class="find-month">' + esc(monthLabel(ui.month)) + ' · 말로 찾은 결과</div></div><button type="button" class="linkbtn" data-act="closeFind">닫기</button></div>';
+    h += '<div class="find-grid">';
+    h += '<div class="find-m fm-sales"><div class="fl">' + mLbl + ' 총 매출</div><div class="fv" data-k="sales">' + fmtWon(sum.sales) + '<span class="unit">원</span></div><div class="fs">거래 ' + sum.monthCount + '건' + (cust ? '' : ' · 거래처 ' + sum.activeCusts + '곳') + '</div></div>';
+    h += '<div class="find-m fm-collect"><div class="fl">' + mLbl + ' 수금</div><div class="fv" data-k="collected">' + fmtWon(sum.collected) + '<span class="unit">원</span></div><div class="fs">판매 시 ' + fmtWon(sum.paidAtSale) + ' · 추후 ' + fmtWon(sum.paySum) + '</div></div>';
+    h += '<div class="find-m fm-credit"><div class="fl">' + mLbl + ' 외상 발생</div><div class="fv" data-k="credit">' + fmtWon(sum.credit) + '<span class="unit">원</span></div><div class="fs">외상 거래 ' + sum.creditCount + '건</div></div>';
+    h += '<div class="find-m fm-debt"><div class="fl">전월 이월 포함 누적 미수금</div><div class="fv" data-k="debt">' + fmtWon(sum.debt) + '<span class="unit">원</span></div>';
+    h += '<div class="fs">전월 이월 ' + fmtWon(sum.carryIn) + '원 + ' + mn + ' 외상 ' + fmtWon(sum.credit) + '원 − ' + mn + ' 추후 수금 ' + fmtWon(sum.paySum) + '원</div>';
+    if (sum.advance > 0) h += '<div class="fs">선수금(초과입금) ' + fmtWon(sum.advance) + '원은 빼고 표시했어요.</div>';
+    if (!cust) h += '<div class="fs">' + (sum.debtCusts > 0 ? '미수금 있는 업체 ' + sum.debtCusts + '곳' : '미수금 있는 업체 없음') + '</div>';
+    h += '</div>';
+    h += '</div>';
+    h += '<div class="btn-row wrap">';
+    if (cust && sum.balance > 0) h += '<button type="button" class="btn key" data-act="findCollect" data-id="' + esc(cust.id) + '">수금 처리</button>';
+    if (cust) h += '<button type="button" class="btn fill" data-act="findCopyBill" data-id="' + esc(cust.id) + '">청구 문자 복사</button>';
+    h += '<button type="button" class="btn fill" data-act="closeFind">전체 보기로 돌아가기</button>';
+    h += '</div>';
+    h += '</div>';
+    var rows = cust ? ledgerFor(cust.id, S.txs, S.pays, ui.month) : monthEntries(S.txs, S.pays, ui.month);
+    h += '<div class="card find-list" id="findList">';
+    h += '<div class="form-head"><div class="card-title">' + esc(mn) + ' 거래 내역</div><span class="mcount">' + rows.length + '건</span></div>';
+    if (cust && sum.carryIn !== 0) {
+      h += '<div class="ledger-row carry-row"><span class="lr-date"></span><span class="lr-main"><span class="lr-title">지난달까지 이월</span><span class="lr-sub">' + (sum.carryIn > 0 ? '이 달에 받기 전부터 남아 있던 미수금' : '초과 입금으로 남은 선수금') + '</span></span><span class="lr-amt' + (sum.carryIn > 0 ? ' red' : ' green') + '">' + fmtWon(sum.carryIn) + '원</span></div>';
+    }
+    if (!rows.length) h += '<div class="muted">' + esc(mn) + '에는 거래·입금 내역이 없어요.</div>';
+    else rows.forEach(function (r) { h += findRowHTML(r, !cust); });
+    h += '</div>';
+    return h;
+  }
+  function renderFindLayer() {
+    var fp = $('findPanel');
+    var sm = $('summary');
+    var tp = $('tabpanel');
+    if (!fp) return;
+    if (ui.find) {
+      if (sm) sm.hidden = true;
+      if (tp) tp.hidden = true;
+      fp.hidden = false;
+      fp.innerHTML = findPanelHTML();
+    } else {
+      if (sm) sm.hidden = false;
+      if (tp) tp.hidden = false;
+      fp.hidden = true;
+      fp.innerHTML = '';
+    }
+    if (!ui.find) syncFindInputs();
+  }
+  function syncFindInputs() {
+    var a = $('quickFindText'), b = $('findText');
+    if (a && a.value !== ui.findText) a.value = ui.findText;
+    if (b && b.value !== ui.findText) b.value = ui.findText;
+  }
+  function mirrorFindText() { syncFindInputs(); }
+  function handleFindText(text) {
+    var t = squeezeSpeech(text);
+    if (!t) { toast('업체 이름이나 달을 말하거나 적어 주세요'); return; }
+    ui.findText = t;
+    syncFindInputs();
+    var r = parseVoiceQuery(t, S.customers, { nowYm: NOW_YM, month: ui.month });
+    if (r.month) ui.month = r.month;
+    ui.monthPicker = false;
+    ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null;
+    ui.find = r;
+    renderAll();
+    window.scrollTo(0, 0);
+    if (r.candidates && r.candidates.length) toast(r.suggested ? '비슷한 이름의 업체가 있어요 — 맞는 업체를 눌러 주세요' : '여러 업체가 맞아요 — 맞는 업체를 눌러 주세요');
+    else if (r.notFound) toast('등록된 업체 중 찾지 못했어요');
+  }
+
+  /* ---------- 음성 인식 (말로 입력·찾기 공용 — 시장말 계산기에서 검증한 방식) ---------- */
+  var SILENCE_MS = 2600;   /* 말을 마친 뒤 이만큼 조용하면 자동 종료 */
+  var RESTART_MAX = 2;     /* 브라우저가 혼자 끊었을 때 이어서 다시 듣는 최대 횟수 */
+  var GUARD_MS = 3000;     /* 마이크가 아예 시작되지 않을 때를 대비한 안전장치 */
+  var voice = { session: null, rec: null, listening: false };
+
+  function squeezeSpeech(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function appendSpeech(base, chunk) {
+    var b = squeezeSpeech(base), c = squeezeSpeech(chunk);
+    if (!c) return b;
+    if (!b) return c;
+    if (c === b) return b;
+    if (b.length >= c.length && b.slice(b.length - c.length) === c) return b;
+    if (c.indexOf(b) === 0) return c;
+    if (c.length >= 4 && b.indexOf(c) >= 0) return b;
+    return b + ' ' + c;
+  }
+  function speechDisplay(finalText, interimText) {
+    var f = squeezeSpeech(finalText), it = squeezeSpeech(interimText);
+    if (!it) return f;
+    if (!f) return it;
+    if (it === f) return f;
+    if (it.indexOf(f) === 0) return it;
+    if (f.indexOf(it) === 0) return f;
+    return f + ' ' + it;
+  }
+  function voiceTarget(kind, source) {
+    if (kind === 'tx') {
+      var inp = $('voiceTxText');
+      if (!inp) return null;
+      return {
+        kind: 'tx', input: inp, statusEl: $('voiceTxStatus'),
+        done: function (text) { handleVoiceTxText(text); },
+        listenStatus: '말씀하세요. 다 말하면 잠시 뒤 입력칸에 채워요'
+      };
+    }
+    var useCard = source !== 'quick' && ui.tab === 'custs' && !!$('findText');
+    var finp = useCard ? $('findText') : $('quickFindText');
+    if (!finp) return null;
+    return {
+      kind: 'find', input: finp, statusEl: useCard ? $('findStatus') : $('quickStatus'),
+      done: function (text) { handleFindText(text); },
+      listenStatus: '말씀하세요. 업체와 달을 듣고 있어요'
+    };
+  }
+  function voiceButtons() {
+    var out = [];
+    ['[data-act="voiceTx"]', '[data-act="voiceFind"]', '[data-act="voiceFindQuick"]'].forEach(function (sel) {
+      var b = document.querySelector(sel);
+      if (b) out.push(b);
+    });
+    return out;
+  }
+  function setVoiceUI(target, on, phase) {
+    voiceButtons().forEach(function (b) {
+      b.classList.toggle('is-listening', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var lbl = b.querySelector('.v-label');
+      if (lbl) lbl.textContent = on ? (phase === 'listening' ? '듣는 중… (누르면 끝)' : '듣는 중…') : (lbl.dataset.idle || '');
+    });
+  }
+  function setVoiceStatus(target, msg, state) {
+    if (!target || !target.statusEl) return;
+    target.statusEl.textContent = msg || '';
+    if (state) target.statusEl.setAttribute('data-state', state); else target.statusEl.removeAttribute('data-state');
+    if (target.statusEl.id === 'quickStatus') target.statusEl.hidden = !msg;
+  }
+  function clearVoiceTimers(s) {
+    if (!s) return;
+    if (s.guardTimer) { clearTimeout(s.guardTimer); s.guardTimer = null; }
+    if (s.silenceTimer) { clearTimeout(s.silenceTimer); s.silenceTimer = null; }
+  }
+  function armVoiceSilence(s) {
+    if (!s || s.finished) return;
+    if (s.silenceTimer) clearTimeout(s.silenceTimer);
+    s.silenceTimer = setTimeout(function () {
+      s.silenceTimer = null;
+      if (s.finished) return;
+      finishVoice(s, 'silence');
+    }, SILENCE_MS);
+  }
+  function voiceFallback(target) {
+    if (voice.session) { voice.session.finished = true; clearVoiceTimers(voice.session); voice.session = null; }
+    voice.listening = false; voice.rec = null;
+    setVoiceUI(target, false);
+    setVoiceStatus(target, '이 기기에서는 음성 인식을 바로 쓸 수 없어요. 입력칸의 키보드 마이크(🎤)를 눌러 말씀하세요', 'guide');
+    try { if (target && target.input) target.input.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function finishVoice(s, reason) {
+    if (!s || s.finished) return;
+    s.finished = true;
+    clearVoiceTimers(s);
+    var rec = voice.rec;
+    if (voice.session === s) voice.session = null;
+    voice.listening = false; voice.rec = null;
+    var target = s.target;
+    setVoiceUI(target, false);
+    if (reason !== 'error' && reason !== 'ended') { try { if (rec) rec.stop(); } catch (e) {} }
+    var value = String(target.input.value || '').trim();
+    if (s.hadResult && value) {
+      setVoiceStatus(target, '');
+      target.done(value);
+    } else if (reason === 'manual' || reason === 'silence') {
+      setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
+    } else {
+      setVoiceStatus(target, '');
+    }
+  }
+  function applySpeechResults(s, event) {
+    var results = (event && event.results) || [];
+    var builtFinal = '', builtInterim = '';
+    for (var i = 0; i < results.length; i++) {
+      var r = results[i];
+      if (!r || !r[0]) continue;
+      var text = r[0].transcript || '';
+      if (!text.trim()) continue;
+      if (r.isFinal) builtFinal = appendSpeech(builtFinal, text);
+      else builtInterim = appendSpeech(builtInterim, text);
+    }
+    var nextFinal = s.finalText;
+    if (builtFinal) {
+      var cur = squeezeSpeech(nextFinal), bf = squeezeSpeech(builtFinal);
+      if (!cur) nextFinal = bf;
+      else if (bf.indexOf(cur) === 0) nextFinal = bf;
+      else if (cur.indexOf(bf) === 0) nextFinal = cur;
+      else nextFinal = appendSpeech(cur, bf);
+    }
+    s.finalText = nextFinal;
+    return speechDisplay(s.finalText, builtInterim);
+  }
+  function launchVoiceRec(s, isFirst) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var target = s.target;
+    var rec;
+    try { rec = new SR(); } catch (e) {
+      if (isFirst) { voiceFallback(target); return; }
+      s.finished = true; voice.listening = false; setVoiceUI(target, false);
+      var v0 = String(target.input.value || '').trim();
+      if (s.hadResult && v0) { setVoiceStatus(target, ''); target.done(v0); }
+      else setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
+      return;
+    }
+    voice.rec = rec;
+    rec.lang = 'ko-KR';
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.maxAlternatives = 1;
+    var started = false;
+    var clearGuard = function () { if (s.guardTimer) { clearTimeout(s.guardTimer); s.guardTimer = null; } };
+    rec.onstart = function () {
+      if (s.finished || voice.rec !== rec) return;
+      started = true; s.started = true; clearGuard();
+      voice.listening = true;
+      setVoiceUI(target, true, 'listening');
+      setVoiceStatus(target, target.listenStatus, 'listening');
+      if (s.hadResult) armVoiceSilence(s);
+    };
+    rec.onresult = function (event) {
+      if (s.finished || voice.rec !== rec) return;
+      if (!started) { started = true; s.started = true; clearGuard(); voice.listening = true; setVoiceUI(target, true, 'listening'); }
+      var value = applySpeechResults(s, event);
+      s.hadResult = true;
+      if (value) target.input.value = value;
+      armVoiceSilence(s);
+    };
+    rec.onerror = function (event) {
+      if (s.finished || voice.rec !== rec) return;
+      var err = event && event.error;
+      clearGuard();
+      if (err === 'aborted') return;
+      if (err === 'not-allowed' || err === 'service-not-allowed' || err === 'audio-capture' || err === 'network' || err === 'language-not-supported') {
+        voiceFallback(target);
+        return;
+      }
+      if (err === 'no-speech') { s.noSpeech = true; return; }
+      s.failed = true;
+    };
+    rec.onend = function () {
+      if (voice.rec !== rec || s.finished) return;
+      clearGuard();
+      var had = s.hadResult;
+      if (had && !s.noSpeech && !s.failed && s.restarts < RESTART_MAX) {
+        voice.rec = null; s.restarts++;
+        launchVoiceRec(s, false);
+        armVoiceSilence(s);
+        return;
+      }
+      voice.listening = false; voice.rec = null;
+      if (voice.session === s) voice.session = null;
+      s.finished = true; clearVoiceTimers(s);
+      setVoiceUI(target, false);
+      var value = String(target.input.value || '').trim();
+      if (had && value) { setVoiceStatus(target, ''); target.done(value); }
+      else if (s.noSpeech) setVoiceStatus(target, '소리가 들리지 않았어요. 다시 눌러 말해 주세요', 'guide');
+      else if (s.failed) {
+        setVoiceStatus(target, '음성 인식을 쓸 수 없어요. 입력칸의 키보드 마이크(🎤)를 눌러 말씀하세요', 'guide');
+        try { target.input.focus({ preventScroll: true }); } catch (e) {}
+      } else setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
+    };
+    s.guardTimer = setTimeout(function () {
+      s.guardTimer = null;
+      if (s.finished || voice.rec !== rec || started) return;
+      try { rec.abort(); } catch (e) {}
+      voice.rec = null; voice.listening = false;
+      if (isFirst && !s.hadResult) { voiceFallback(target); return; }
+      s.finished = true;
+      if (voice.session === s) voice.session = null;
+      clearVoiceTimers(s); setVoiceUI(target, false);
+      var value = String(target.input.value || '').trim();
+      if (s.hadResult && value) { setVoiceStatus(target, ''); target.done(value); }
+      else setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
+    }, GUARD_MS);
+    try { rec.start(); } catch (e) {
+      clearGuard(); voice.rec = null; voice.listening = false;
+      if (isFirst) voiceFallback(target);
+      else {
+        s.finished = true; if (voice.session === s) voice.session = null; setVoiceUI(target, false);
+        var v1 = String(target.input.value || '').trim();
+        if (s.hadResult && v1) { setVoiceStatus(target, ''); target.done(v1); }
+        else setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
+      }
+    }
+  }
+  function startVoice(kind, source) {
+    if (voice.listening) {
+      if (voice.session) finishVoice(voice.session, 'manual');
+      return;
+    }
+    var target = voiceTarget(kind, source);
+    if (!target) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { voiceFallback(target); return; }
+    var s = { target: target, finalText: '', hadResult: false, started: false, restarts: 0, finished: false, noSpeech: false, failed: false, guardTimer: null, silenceTimer: null };
+    voice.session = s;
+    voice.listening = true;
+    try { target.input.value = ''; } catch (e) {}
+    if (kind === 'tx') ui.voiceTxText = '';
+    else { ui.findText = ''; syncFindInputs(); if (target.input) target.input.value = ''; }
+    setVoiceUI(target, true, 'starting');
+    setVoiceStatus(target, '준비 중…', 'listening');
+    launchVoiceRec(s, true);
   }
 
   /* ---------- calc ---------- */
@@ -1295,6 +2186,7 @@ function makeDemoData(todayIn) {
   function custsTabHTML() {
     if (isStoreEmpty()) return emptyCardHTML();
     var h = '';
+    h += findToolHTML();
     h += '<div class="card toolcard">';
     h += '<div class="chips" role="group" aria-label="업체 필터">';
     [['all', '전체'], ['debt', '외상 있는 업체만']].forEach(function (f) {
@@ -1589,13 +2481,15 @@ function makeDemoData(todayIn) {
   function renderAll() {
     renderMonthBar();
     renderSummary();
-    renderTab();
     renderTabbar();
+    renderFindLayer();
+    if (!ui.find) renderTab();
   }
   function rerenderTab() {
     renderMonthBar();
     renderSummary();
-    renderTab();
+    renderFindLayer();
+    if (!ui.find) renderTab();
   }
 
   /* ---------- actions ---------- */
@@ -1623,6 +2517,9 @@ function makeDemoData(todayIn) {
     var c = { id: newId('c'), name: name, phone: (f.newCustPhone || '').trim(), memo: '', createdAt: Date.now() };
     putItem('cust', c);
     f.custId = c.id; f.newCustName = ''; f.newCustPhone = '';
+    if (ui.voiceTx && ui.voiceTx.r && ui.voiceTx.r.isNewCust && !ui.voiceTx.r.custId) {
+      ui.voiceTx.r.custId = c.id; ui.voiceTx.r.isNewCust = false;
+    }
     rerenderTab();
     toast('업체 「' + name + '」를 추가했어요');
     var itemEl = document.querySelector('[data-bind="form.item"]');
@@ -1663,6 +2560,7 @@ function makeDemoData(todayIn) {
       createdAt: old && old.createdAt ? old.createdAt : Date.now()
     };
     putItem('tx', obj);
+    ui.voiceTx = null; ui.voiceTxText = '';
     resetForm(true);
     ui.onboardDismissed = true;
     if (ui.month !== ymOf(date)) ui.month = ymOf(date);
@@ -1716,6 +2614,7 @@ function makeDemoData(todayIn) {
     copyText(text).then(function (ok) {
       if (ok) { toast(okMsg || '복사했어요'); return; }
       if (failTab) {
+        ui.find = null;
         ui.tab = failTab.tab;
         if (failTab.billCustId) ui.manage.billCustId = failTab.billCustId;
         renderAll();
@@ -1758,26 +2657,26 @@ function makeDemoData(todayIn) {
 
     switch (act) {
       case 'tab':
-        ui.tab = el.dataset.tab; ui.monthPicker = false; ui.confirmDelTx = null;
+        ui.tab = el.dataset.tab; ui.monthPicker = false; ui.confirmDelTx = null; ui.find = null;
         renderAll(); window.scrollTo(0, 0);
         break;
       case 'monthPrev':
-        ui.month = addMonths(ui.month, -1); ui.monthPicker = false; ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null;
+        ui.month = addMonths(ui.month, -1); ui.monthPicker = false; ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null; ui.find = null;
         renderAll(); break;
       case 'monthNext':
-        ui.month = addMonths(ui.month, 1); ui.monthPicker = false; ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null;
+        ui.month = addMonths(ui.month, 1); ui.monthPicker = false; ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null; ui.find = null;
         renderAll(); break;
       case 'monthToday':
-        ui.month = NOW_YM; ui.monthPicker = false; ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null;
+        ui.month = NOW_YM; ui.monthPicker = false; ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null; ui.find = null;
         renderAll(); break;
       case 'monthToggle':
         ui.monthPicker = !ui.monthPicker; renderMonthBar(); break;
       case 'pickYear':
-        ui.month = addMonths(ui.month, Number(el.dataset.d) * 12); ui.monthPicker = true;
+        ui.month = addMonths(ui.month, Number(el.dataset.d) * 12); ui.monthPicker = true; ui.find = null;
         ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null;
         rerenderTab(); break;
       case 'pickMonth':
-        ui.month = el.dataset.ym; ui.monthPicker = false; ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null;
+        ui.month = el.dataset.ym; ui.monthPicker = false; ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null; ui.find = null;
         renderAll(); break;
       case 'loadDemo':
         loadDemo(); break;
@@ -1789,8 +2688,46 @@ function makeDemoData(todayIn) {
         }, 40);
         break;
       case 'goCustsDebt':
-        ui.tab = 'custs'; ui.custFilter = 'debt'; ui.custSort = 'debt'; ui.openCust = null; ui.monthPicker = false;
+        ui.tab = 'custs'; ui.custFilter = 'debt'; ui.custSort = 'debt'; ui.openCust = null; ui.monthPicker = false; ui.find = null;
         renderAll(); window.scrollTo(0, 0); break;
+
+      /* voice input & find */
+      case 'voiceTx': startVoice('tx'); break;
+      case 'voiceFind': startVoice('find', 'card'); break;
+      case 'voiceFindQuick': startVoice('find', 'quick'); break;
+      case 'voiceTxParse': handleVoiceTxText((($('voiceTxText') || {}).value) || ui.voiceTxText); break;
+      case 'voiceTxClear': ui.voiceTx = null; ui.voiceTxText = ''; rerenderTab(); toast('말로 적은 내용을 지웠어요'); break;
+      case 'findRun': handleFindText(ui.findText); break;
+      case 'closeFind': ui.find = null; renderAll(); break;
+      case 'findPickCust': {
+        var pf = ui.find;
+        var pc = getCust(id);
+        if (!pf || !pc) break;
+        pf.custId = pc.id; pf.custName = pc.name; pf.scope = 'cust'; pf.candidates = []; pf.notFound = false; pf.custQuery = ''; pf.suggested = false;
+        renderAll(); window.scrollTo(0, 0);
+        break;
+      }
+      case 'findAllMonth':
+        ui.find = { raw: '', month: ui.month, scope: 'all', candidates: [], notFound: false, custId: '', custName: '', custQuery: '', suggested: false };
+        renderAll(); window.scrollTo(0, 0);
+        break;
+      case 'findCollect': {
+        var fcc = getCust(id);
+        if (!fcc) break;
+        var stc = computeStats(S.customers, S.txs, S.pays, ui.month);
+        var balc = statOf(stc, id).balance;
+        ui.find = null; ui.tab = 'custs'; ui.custFilter = 'all'; ui.openCust = id; ui.monthPicker = false;
+        ui.collect = balc > 0 ? { custId: id, amount: String(balc), date: todayStr(), method: '현금', note: '' } : null;
+        renderAll(); window.scrollTo(0, 0);
+        setTimeout(function () { var b = $('collectBox') || document.querySelector('.cust-card.open'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'start' }); }, 60);
+        break;
+      }
+      case 'findCopyBill': {
+        var stb = computeStats(S.customers, S.txs, S.pays, ui.month);
+        var ccb = getCust(id) || { id: id, name: '거래처' };
+        doCopy(buildBillText(ccb, statOf(stb, id), ui.month), ccb.name + ' 청구 문자를 복사했어요', { tab: 'manage', billCustId: id });
+        break;
+      }
 
       /* input tab */
       case 'addCustInline': addCustInline(); break;
@@ -2021,6 +2958,8 @@ function makeDemoData(todayIn) {
     if (!t) return;
     if (t.id === 'logSearch') { ui.logSearch = t.value; renderLogList(); return; }
     if (t.id === 'billPreview') { ui.manage.billText = t.value; return; }
+    if (t.id === 'voiceTxText') { ui.voiceTxText = t.value; return; }
+    if (t.id === 'findText' || t.id === 'quickFindText') { ui.findText = t.value; syncFindInputs(); return; }
     var el = t.closest ? t.closest('[data-bind]') : null;
     if (!el) return;
     var bind = el.dataset.bind;
@@ -2068,6 +3007,9 @@ function makeDemoData(todayIn) {
   document.addEventListener('keydown', function (e) {
     var t = e.target;
     if (!t) return;
+    if (e.isComposing) return;
+    if (e.key === 'Enter' && t.id === 'voiceTxText') { e.preventDefault(); handleVoiceTxText(t.value); return; }
+    if (e.key === 'Enter' && (t.id === 'findText' || t.id === 'quickFindText')) { e.preventDefault(); handleFindText(t.value); return; }
     if ((e.key === 'Enter' || e.key === ' ') && t.getAttribute && t.getAttribute('data-act') === 'toggleCust') {
       e.preventDefault(); t.click(); return;
     }
