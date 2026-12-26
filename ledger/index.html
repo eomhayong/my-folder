@@ -480,7 +480,7 @@ input[type="date"].field::-webkit-calendar-picker-indicator { opacity: .6; }
 .voice-card { display: flex; flex-direction: column; gap: 10px; }
 .voice-big { width: 100%; }
 .voice-big .glyph { width: 22px; height: 22px; }
-.voice-big.is-listening { background: var(--solid-red); box-shadow: 0 0 0 4px var(--red-bd); }
+.voice-big.is-listening { background: var(--solid-red); box-shadow: 0 0 0 4px var(--red-bd); padding: 4px 8px; line-height: 1.2; }
 .voice-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
 .voice-row .field { flex: 1; min-width: 0; font-size: 16px; }
 .voice-go { flex: none; min-width: 44px; padding: 0 12px; white-space: nowrap; }
@@ -873,18 +873,35 @@ function editDistance(a, b) {
   return prev[n];
 }
 
-/* --- 말로 거래 입력: "신녕상회 고추 10근 7만원 외상" --- */
+/* --- 말로 거래 입력: "신녕상회 고추 10근 7만원 외상" · "성원정 오늘날짜로 만삼천원 넣어줘" --- */
+/* "넣어줘/입력해줘/올려줘…" 같은 요청 어미는 품목·업체 이름에 넣지 않는다 */
+var VOICE_TX_REQUEST_RE = /^(?:넣어|넣어줘|넣어주세|넣어주세요|넣어라|넣자|기입해|기입해줘|입력|입력해|입력해줘|입력해주세|적어|적어줘|적어주세|올려|올려줘|올려주세|올려놔|올려놔줘|기록|기록해|기록해줘|기록해주세|추가|추가해|추가해줘|추가해주세|써|써줘|써주세|등록|등록해|등록해줘|등록해주세|달아|달아줘|달아주세|기장|기장해|기장해줘|잡아|잡아줘|해줘|해주세|해주세요|주세요|줘|부탁해|부탁해요)$/;
+/* 날짜 표현 (로/으로 꼬리는 미리 떼고 본다) */
+var VOICE_TX_DATE_RE = /^(오늘|오늘날짜|오늘자|금일|금일자|어제|어제날짜|어제자|그제|그제날짜|그저께|그저께날짜)$/;
+function voiceAddDays(ymd, delta) {
+  var p = String(ymd || '').split('-');
+  if (p.length !== 3) return '';
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + Number(delta || 0));
+  return ymdOf(d);
+}
 function parseVoiceTx(text, customers, opts) {
   opts = opts || {};
   var raw = String(text || '').replace(/\s+/g, ' ').trim();
   var res = {
     kind: 'tx', raw: raw, custId: '', custName: '', isNewCust: false,
-    item: '', total: 0, paid: 0, payMode: 'credit', payMethod: '현금', payAmount: 0,
-    amounts: [], warnings: [], hasExplicitPay: false, dateOffset: 0
+    item: '', itemDefaulted: false, total: 0, paid: 0, payMode: 'credit', payMethod: '현금', payAmount: 0,
+    amounts: [], warnings: [], hasExplicitPay: false, dateOffset: 0, date: ''
   };
   if (!raw) return res;
-  if (/그제|그저께/.test(raw)) res.dateOffset = -2;
-  else if (/어제/.test(raw)) res.dateOffset = -1;
+  var dateOff = null;
+  if (/그제|그저께/.test(raw)) dateOff = -2;
+  else if (/어제/.test(raw)) dateOff = -1;
+  else if (/(오늘|금일)/.test(raw)) dateOff = 0;
+  if (dateOff !== null) {
+    res.dateOffset = dateOff;
+    var baseDay = /^\d{4}-\d{2}-\d{2}$/.test(String(opts.today || '')) ? String(opts.today) : todayStr();
+    res.date = voiceAddDays(baseDay, dateOff);
+  }
 
   var parts = raw.split(' ');
   var tokens = [];
@@ -916,8 +933,10 @@ function parseVoiceTx(text, customers, opts) {
       else if (/계좌|이체|송금|통장/.test(w)) method = '계좌이체';
     } else if (/입금/.test(w)) {
       tk.kw = 'deposit'; hitDeposit = true;
-    } else if (/^(어제|오늘|그제|그저께)$/.test(w)) {
+    } else if (VOICE_TX_DATE_RE.test(w)) {
       tk.kw = 'when';
+    } else if (VOICE_TX_REQUEST_RE.test(w) || VOICE_TX_REQUEST_RE.test(c)) {
+      tk.kw = 'filler';
     }
     tokens.push(tk);
   });
@@ -978,7 +997,8 @@ function parseVoiceTx(text, customers, opts) {
   res.payMethod = mode === 'credit' ? '' : (method || '현금');
   if (!res.custName) res.warnings.push('업체 이름을 찾지 못했어요');
   if (!res.total) res.warnings.push('금액을 찾지 못했어요');
-  if (!res.item) res.warnings.push('품목은 비워 두었어요');
+  /* 품목 없이 업체+금액만 말한 간편 거래: 바로 저장할 수 있게 기본 품목을 채운다 */
+  if (!res.item) { res.item = '매출'; res.itemDefaulted = true; }
   return res;
 }
 
@@ -1571,11 +1591,11 @@ function makeDemoData(todayIn) {
     var h = '<div class="card voice-card" id="voiceTxCard">';
     h += '<div class="form-head"><div class="card-title">말로 거래 입력</div>' + (ui.voiceTx ? '<button type="button" class="linkbtn" data-act="voiceTxClear">지우기</button>' : '') + '</div>';
     h += '<button type="button" class="btn key big voice-big" data-act="voiceTx" aria-pressed="false">' + glyph('mic') + '<span class="v-label" data-idle="말로 입력">말로 입력</span></button>';
-    h += '<div class="voice-row"><input id="voiceTxText" class="field" type="text" value="' + esc(ui.voiceTxText) + '" placeholder="예) 신녕상회 고추 10근 7만원 외상" aria-label="말로 입력한 문장" enterkeyhint="done" autocomplete="off">';
+    h += '<div class="voice-row"><input id="voiceTxText" class="field" type="text" value="' + esc(ui.voiceTxText) + '" placeholder="예) 신녕상회 고추 10근 7만원 · 성원정 만삼천원" aria-label="말로 입력한 문장" enterkeyhint="done" autocomplete="off">';
     h += '<button type="button" class="btn fill voice-go" data-act="voiceTxParse" aria-label="이 문장 장부 입력칸에 채우기">' + glyph('check') + '<span>채우기</span></button></div>';
     h += '<div id="voiceTxStatus" class="hint voice-status" role="status" aria-live="polite"></div>';
     if (ui.voiceTx) h += voiceBannerHTML(ui.voiceTx);
-    h += '<div class="hint">말하거나 직접 적고 [채우기]를 누르면 아래 입력칸에 자동으로 채워요. 저장은 직접 [저장]을 눌러야 해요.</div>';
+    h += '<div class="hint">말하거나 직접 적고 [채우기]를 누르면 아래 입력칸에 자동으로 채워요. 「성원정 오늘날짜로 만삼천원 넣어줘」처럼 품목 없이 말해도 돼요. 저장은 직접 [저장]을 눌러야 해요.</div>';
     h += '</div>';
     return h;
   }
@@ -1606,13 +1626,21 @@ function makeDemoData(todayIn) {
     h += '<div class="vb-title">' + (warn ? '일부만 알아들었어요 — 확인해 주세요' : '입력칸에 채웠어요 — 확인 후 [저장]을 누르세요') + '</div>';
     var lines = [];
     lines.push('업체 ' + (r.custName ? (curNew ? '「' + r.custName + '」 (새 업체)' : r.custName) : '못 찾음'));
-    if (r.item) lines.push('품목 ' + r.item);
+    if (r.date) {
+      var dl = Number(r.date.slice(5, 7)) + '월 ' + Number(r.date.slice(8, 10)) + '일';
+      if (r.dateOffset === 0) dl += ' (오늘)';
+      else if (r.dateOffset === -1) dl += ' (어제)';
+      else if (r.dateOffset === -2) dl += ' (그제)';
+      lines.push('거래일 ' + dl);
+    }
+    if (r.item) lines.push('품목 ' + r.item + (r.itemDefaulted ? ' (기본)' : ''));
     if (r.total) lines.push('금액 ' + fmtWon(r.total) + '원');
     var modeLabel = r.payMode === 'full' ? ('완납' + (r.payMethod ? ' · ' + r.payMethod : '')) : r.payMode === 'partial' ? ('일부입금 ' + fmtWon(r.paid) + '원 · 외상 ' + fmtWon(Math.max(0, r.total - r.paid)) + '원') : '외상';
     lines.push('결제 ' + modeLabel);
     h += '<div class="vb-line">' + esc(lines.join(' · ')) + '</div>';
     var msgs = [];
     if (curNew && r.custName) msgs.push('새 업체는 아래 [이 업체 추가]를 누른 뒤 저장해 주세요.');
+    if (r.itemDefaulted) msgs.push("품목이 없어서 '매출'로 채웠어요 — 필요하면 수정하세요.");
     if (r.total && r.payMode === 'credit' && !r.hasExplicitPay) msgs.push('결제 말이 없어 외상으로 채웠어요. 다르면 결제 방식을 바꿔 주세요.');
     warns.forEach(function (w) { msgs.push(w); });
     if (msgs.length) h += '<div class="vb-msg">' + esc(msgs.join(' ')) + '</div>';
@@ -1635,7 +1663,9 @@ function makeDemoData(todayIn) {
     f.payMode = r.payMode || 'credit';
     f.partialPaid = r.payMode === 'partial' ? String(r.paid || '') : '';
     f.payMethod = r.payMethod || '현금';
-    if (r.dateOffset) {
+    if (r.date && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) {
+      f.date = r.date;
+    } else if (r.dateOffset) {
       var d = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + r.dateOffset);
       f.date = ymdOf(d);
     } else {
@@ -1790,9 +1820,16 @@ function makeDemoData(todayIn) {
     else if (r.notFound) toast('등록된 업체 중 찾지 못했어요');
   }
 
-  /* ---------- 음성 인식 (말로 입력·찾기 공용 — 시장말 계산기에서 검증한 방식) ---------- */
-  var SILENCE_MS = 2600;   /* 말을 마친 뒤 이만큼 조용하면 자동 종료 */
-  var RESTART_MAX = 2;     /* 브라우저가 혼자 끊었을 때 이어서 다시 듣는 최대 횟수 */
+  /* ---------- 음성 인식 (말로 입력·찾기 공용) ----------
+     · continuous + interimResults: 말 중간에 잠깐 쉬어도 끊기지 않게
+     · 마지막 말 뒤 SILENCE_MS(4.5초) 조용하면 알아서 끝내고 한 번만 실행
+     · 듣는 중에 버튼을 다시 누르면 즉시 끝내고 한 번만 실행
+     · 실행(폼 채우기·검색)은 오직 finishVoice(수동 종료 또는 침묵 타이머 만료)에서만!
+       onresult에서는 텍스트 누적만 하고 절대 실행하지 않는다
+     · 안드로이드 크롬이 쉼에서 onend를 먼저 보내면 조용히 최대 RESTART_MAX(5)회 이어 듣기
+     · 안드로이드 크롬이 같은 조각을 반복/누적해 보내도 입력칸에 중복되지 않게 */
+  var SILENCE_MS = 4500;   /* 말을 마친 뒤 이만큼(4.5초) 조용하면 자동 종료 */
+  var RESTART_MAX = 5;     /* 브라우저가 혼자 끊었을 때 이어서 다시 듣는 최대 횟수 */
   var GUARD_MS = 3000;     /* 마이크가 아예 시작되지 않을 때를 대비한 안전장치 */
   var voice = { session: null, rec: null, listening: false };
 
@@ -1823,7 +1860,7 @@ function makeDemoData(todayIn) {
       return {
         kind: 'tx', input: inp, statusEl: $('voiceTxStatus'),
         done: function (text) { handleVoiceTxText(text); },
-        listenStatus: '말씀하세요. 다 말하면 잠시 뒤 입력칸에 채워요'
+        listenStatus: '말씀하세요. 다 말하고 버튼을 누르거나 잠시 멈추면 입력칸에 채워요'
       };
     }
     var useCard = source !== 'quick' && ui.tab === 'custs' && !!$('findText');
@@ -1832,7 +1869,7 @@ function makeDemoData(todayIn) {
     return {
       kind: 'find', input: finp, statusEl: useCard ? $('findStatus') : $('quickStatus'),
       done: function (text) { handleFindText(text); },
-      listenStatus: '말씀하세요. 업체와 달을 듣고 있어요'
+      listenStatus: '말씀하세요. 다 말하고 버튼을 누르거나 잠시 멈추면 찾아드려요'
     };
   }
   function voiceButtons() {
@@ -1848,7 +1885,7 @@ function makeDemoData(todayIn) {
       b.classList.toggle('is-listening', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       var lbl = b.querySelector('.v-label');
-      if (lbl) lbl.textContent = on ? (phase === 'listening' ? '듣는 중… (누르면 끝)' : '듣는 중…') : (lbl.dataset.idle || '');
+      if (lbl) lbl.textContent = on ? (phase === 'listening' ? '듣는 중… (다 말하면 누르세요)' : '듣는 중…') : (lbl.dataset.idle || '');
     });
   }
   function setVoiceStatus(target, msg, state) {
@@ -1887,15 +1924,21 @@ function makeDemoData(todayIn) {
     voice.listening = false; voice.rec = null;
     var target = s.target;
     setVoiceUI(target, false);
-    if (reason !== 'error' && reason !== 'ended') { try { if (rec) rec.stop(); } catch (e) {} }
+    if (reason !== 'error' && reason !== 'ended' && reason !== 'noSpeech' && reason !== 'failed') { try { if (rec) rec.stop(); } catch (e) {} }
     var value = String(target.input.value || '').trim();
     if (s.hadResult && value) {
       setVoiceStatus(target, '');
-      target.done(value);
+      /* 실행(폼 채우기·검색)은 세션(한 번 듣기)당 딱 한 번만 */
+      if (!s.doneOnce) { s.doneOnce = true; target.done(value); }
     } else if (reason === 'manual' || reason === 'silence') {
       setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
+    } else if (reason === 'noSpeech') {
+      setVoiceStatus(target, '소리가 들리지 않았어요. 다시 눌러 말해 주세요', 'guide');
+    } else if (reason === 'failed') {
+      setVoiceStatus(target, '음성 인식을 쓸 수 없어요. 입력칸의 키보드 마이크(🎤)를 눌러 말씀하세요', 'guide');
+      try { target.input.focus({ preventScroll: true }); } catch (e) {}
     } else {
-      setVoiceStatus(target, '');
+      setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
     }
   }
   function applySpeechResults(s, event) {
@@ -1920,16 +1963,36 @@ function makeDemoData(todayIn) {
     s.finalText = nextFinal;
     return speechDisplay(s.finalText, builtInterim);
   }
+  /* 예기치 않은 종료(사용자가 버튼을 누른 것도, 침묵 타이머가 만료된 것도 아닐 때):
+     여기서 실행하지 않는다! 계속 들을 수 있으면 조용히 다시 시작하고(최대 RESTART_MAX회),
+     더는 이어 듣지 못하더라도 침묵 타이머가 살아 있으면 그 타이머가 끝낼 때까지 기다린다. */
+  function voiceContinueAfterEnd(s) {
+    if (s.finished) return true;
+    if (s.failed || s.noSpeech) return false;
+    if (s.restarts < RESTART_MAX) {
+      voice.rec = null;
+      s.restarts++;
+      launchVoiceRec(s, false);
+      return true;
+    }
+    if (s.silenceTimer) {
+      /* 재시작 한도를 다 썼어도 아직 침묵 타이머가 살아 있으면, 그 타이머 만료(한 번 실행)를 기다린다 */
+      voice.rec = null;
+      voice.listening = true;
+      setVoiceUI(s.target, true, 'listening');
+      setVoiceStatus(s.target, '다 말하셨으면 버튼을 누르거나 잠시 기다려 주세요. 지금까지 들은 내용으로 채워요', 'listening');
+      return true;
+    }
+    return false;
+  }
   function launchVoiceRec(s, isFirst) {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     var target = s.target;
     var rec;
     try { rec = new SR(); } catch (e) {
       if (isFirst) { voiceFallback(target); return; }
-      s.finished = true; voice.listening = false; setVoiceUI(target, false);
-      var v0 = String(target.input.value || '').trim();
-      if (s.hadResult && v0) { setVoiceStatus(target, ''); target.done(v0); }
-      else setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
+      if (voiceContinueAfterEnd(s)) return;
+      finishVoice(s, 'failed');
       return;
     }
     voice.rec = rec;
@@ -1945,14 +2008,16 @@ function makeDemoData(todayIn) {
       voice.listening = true;
       setVoiceUI(target, true, 'listening');
       setVoiceStatus(target, target.listenStatus, 'listening');
-      if (s.hadResult) armVoiceSilence(s);
+      /* 침묵 타이머는 onresult(실제 말이 들어올 때)에서만 건다 —
+         재시작 직후에 새로 걸면 말 중간의 짧은 쉼에서 일찍 끝나 버린다 */
     };
     rec.onresult = function (event) {
       if (s.finished || voice.rec !== rec) return;
-      if (!started) { started = true; s.started = true; clearGuard(); voice.listening = true; setVoiceUI(target, true, 'listening'); }
+      if (!started) { started = true; s.started = true; clearGuard(); voice.listening = true; setVoiceUI(target, true, 'listening'); setVoiceStatus(target, target.listenStatus, 'listening'); }
       var value = applySpeechResults(s, event);
       s.hadResult = true;
       if (value) target.input.value = value;
+      /* 듣는 중에는 입력칸에 텍스트만 누적 표시. isFinal 조각이 와도 여기서 실행하지 않는다. */
       armVoiceSilence(s);
     };
     rec.onerror = function (event) {
@@ -1964,53 +2029,37 @@ function makeDemoData(todayIn) {
         voiceFallback(target);
         return;
       }
-      if (err === 'no-speech') { s.noSpeech = true; return; }
+      if (err === 'no-speech') {
+        /* 이미 말을 들었으면 말 중간의 쉼일 수 있다 — 재시작 대상으로 둔다.
+           아무 말도 못 들었을 때만 다음 onend에서 "소리가 들리지 않았어요" 안내 */
+        if (!s.hadResult) s.noSpeech = true;
+        return;
+      }
       s.failed = true;
     };
     rec.onend = function () {
       if (voice.rec !== rec || s.finished) return;
       clearGuard();
-      var had = s.hadResult;
-      if (had && !s.noSpeech && !s.failed && s.restarts < RESTART_MAX) {
-        voice.rec = null; s.restarts++;
-        launchVoiceRec(s, false);
-        armVoiceSilence(s);
-        return;
-      }
-      voice.listening = false; voice.rec = null;
-      if (voice.session === s) voice.session = null;
-      s.finished = true; clearVoiceTimers(s);
-      setVoiceUI(target, false);
-      var value = String(target.input.value || '').trim();
-      if (had && value) { setVoiceStatus(target, ''); target.done(value); }
-      else if (s.noSpeech) setVoiceStatus(target, '소리가 들리지 않았어요. 다시 눌러 말해 주세요', 'guide');
-      else if (s.failed) {
-        setVoiceStatus(target, '음성 인식을 쓸 수 없어요. 입력칸의 키보드 마이크(🎤)를 눌러 말씀하세요', 'guide');
-        try { target.input.focus({ preventScroll: true }); } catch (e) {}
-      } else setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
+      /* 사용자가 버튼을 누른 것도, 침묵 타이머가 끝난 것도 아닌데 브라우저가 먼저 끝냈다면
+         여기서 실행하지 말고 조용히 이어 듣는다 (최대 RESTART_MAX회). */
+      if (voiceContinueAfterEnd(s)) return;
+      finishVoice(s, s.noSpeech ? 'noSpeech' : (s.failed ? 'failed' : 'ended'));
     };
     s.guardTimer = setTimeout(function () {
       s.guardTimer = null;
       if (s.finished || voice.rec !== rec || started) return;
+      voice.rec = null;   /* 먼저 비워서 abort로 생기는 onerror/onend가 무시되게 */
       try { rec.abort(); } catch (e) {}
-      voice.rec = null; voice.listening = false;
+      voice.listening = false;
       if (isFirst && !s.hadResult) { voiceFallback(target); return; }
-      s.finished = true;
-      if (voice.session === s) voice.session = null;
-      clearVoiceTimers(s); setVoiceUI(target, false);
-      var value = String(target.input.value || '').trim();
-      if (s.hadResult && value) { setVoiceStatus(target, ''); target.done(value); }
-      else setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
+      if (voiceContinueAfterEnd(s)) return;
+      finishVoice(s, s.noSpeech ? 'noSpeech' : (s.failed ? 'failed' : 'ended'));
     }, GUARD_MS);
     try { rec.start(); } catch (e) {
       clearGuard(); voice.rec = null; voice.listening = false;
-      if (isFirst) voiceFallback(target);
-      else {
-        s.finished = true; if (voice.session === s) voice.session = null; setVoiceUI(target, false);
-        var v1 = String(target.input.value || '').trim();
-        if (s.hadResult && v1) { setVoiceStatus(target, ''); target.done(v1); }
-        else setVoiceStatus(target, '못 들었어요. 다시 눌러 말해 주세요', 'guide');
-      }
+      if (isFirst) { voiceFallback(target); return; }
+      if (voiceContinueAfterEnd(s)) return;
+      finishVoice(s, 'ended');
     }
   }
   function startVoice(kind, source) {
