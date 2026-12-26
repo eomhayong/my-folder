@@ -447,25 +447,33 @@ input[type="date"].field::-webkit-calendar-picker-indicator { opacity: .6; }
 .import-box { background: var(--fill); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 
 /* ---------- quick find (header) ---------- */
-.quickbar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.quickbar .qv-wrap { flex: 1; min-width: 0; }
-.quickbar .qv-wrap .glyph { color: #4B5563; }
+.quickbar { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.qv-big {
+  width: 100%; min-height: 60px; padding: 6px 14px; border-radius: 16px;
+  background: #FFFFFF; color: var(--header-2);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 21px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, .24), 0 8px 18px rgba(15, 23, 42, .18);
+}
+.qv-big .glyph { width: 28px; height: 28px; flex: none; }
+.qv-big:active { background: #E0E7FF; box-shadow: 0 1px 0 rgba(15, 23, 42, .24); transform: translateY(2px); }
+.qv-big.is-listening { background: var(--solid-red); color: #FFFFFF; font-size: 17px; box-shadow: 0 0 0 4px var(--red-bd); animation: vpulse 1s ease-out infinite; }
+.qv-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.qv-row .qv-wrap { flex: 1; min-width: 0; }
+.qv-row .qv-wrap .glyph { color: #4B5563; }
 .qv-input {
-  height: 44px; min-height: 44px; background: #FFFFFF; color: #0F172A;
+  height: 46px; min-height: 46px; background: #FFFFFF; color: #0F172A;
   border: 1px solid rgba(255, 255, 255, .6); padding-left: 38px; padding-top: 8px; padding-bottom: 8px;
   font-size: 15px; font-weight: 600;
 }
 .qv-input::placeholder { color: #4B5563; font-weight: 500; }
 .qv-input:focus { border-color: #FFFFFF; background: #FFFFFF; box-shadow: 0 0 0 3px rgba(255, 255, 255, .35); }
-.qv-btn, .qv-go {
-  height: 44px; flex: none; border-radius: 12px; background: #FFFFFF; color: var(--header-2);
+.qv-go {
+  height: 46px; flex: none; border-radius: 12px; background: #FFFFFF; color: var(--header-2);
   display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 14px; font-size: 15.5px; font-weight: 800;
 }
-.qv-btn { width: 44px; }
-.qv-btn .glyph { width: 22px; height: 22px; }
-.qv-go { padding: 0 11px; font-size: 14.5px; font-weight: 800; }
-.qv-btn.is-listening { background: #FDE68A; color: #78350F; animation: vpulse 1s ease-out infinite; }
-.qv-btn:active, .qv-go:active { background: #E2E8F0; }
+.qv-go:active { background: #E2E8F0; }
 .qv-status {
   margin-top: 8px; padding: 7px 10px; border-radius: 10px;
   background: rgba(0, 0, 0, .30); color: #FFFFFF; font-size: 13.5px; font-weight: 600; line-height: 1.4;
@@ -481,6 +489,10 @@ input[type="date"].field::-webkit-calendar-picker-indicator { opacity: .6; }
 .voice-big { width: 100%; }
 .voice-big .glyph { width: 22px; height: 22px; }
 .voice-big.is-listening { background: var(--solid-red); box-shadow: 0 0 0 4px var(--red-bd); padding: 4px 8px; line-height: 1.2; }
+.voice-card-compact { gap: 8px; }
+.voice-compact-btn { min-height: 46px; font-size: 15.5px; box-shadow: none; }
+.voice-compact-btn .glyph { width: 19px; height: 19px; }
+.voice-compact-btn.is-listening { font-size: 15px; }
 .voice-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
 .voice-row .field { flex: 1; min-width: 0; font-size: 16px; }
 .voice-go { flex: none; min-width: 44px; padding: 0 12px; white-space: nowrap; }
@@ -595,13 +607,15 @@ input[type="date"].field::-webkit-calendar-picker-indicator { opacity: .6; }
   <header class="topbar">
     <div class="brand" id="brand">의성상회 거래 장부</div>
     <div class="monthbar" id="monthbar"></div>
-    <div class="quickbar" role="search" aria-label="말로 업체·월별 현황 찾기">
-      <div class="search-wrap qv-wrap">
-        <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
-        <input id="quickFindText" class="field qv-input" type="search" placeholder="업체·달 말로 찾기" aria-label="업체·월별 현황 빠른 검색" enterkeyhint="search" autocomplete="off">
+    <div class="quickbar" role="search" aria-label="말로 업체 등록·거래 입력·매출 찾기">
+      <button type="button" class="qv-big" data-act="voiceFindQuick" aria-label="말로 하기 — 업체 등록·거래 입력·매출 찾기" aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-mic"></use></svg><span class="v-label" data-idle="말로 하기">말로 하기</span></button>
+      <div class="qv-row">
+        <div class="search-wrap qv-wrap">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+          <input id="quickFindText" class="field qv-input" type="search" placeholder="업체 등록 · 거래 입력 · 매출 찾기" aria-label="업체 등록·거래 입력·매출 찾기" enterkeyhint="search" autocomplete="off">
+        </div>
+        <button type="button" class="qv-go" data-act="findRun">실행</button>
       </div>
-      <button type="button" class="qv-btn" data-act="voiceFindQuick" aria-label="말로 업체·월별 현황 찾기" aria-pressed="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-mic"></use></svg></button>
-      <button type="button" class="qv-go" data-act="findRun">찾기</button>
     </div>
     <div id="quickStatus" class="qv-status" role="status" aria-live="polite" hidden></div>
     <div id="monthpicker"></div>
@@ -1077,6 +1091,90 @@ function parseVoiceQuery(text, customers, opts) {
   if (sim.length) { res.candidates = sim; res.suggested = true; return res; }
   res.notFound = true;
   return res;
+}
+
+/* --- 신규 업체 등록으로 알아듣기: "새로운 업체 해 줘 동원쌈" · "동원쌈 업체 등록해줘" ---
+   금액·매출·현황·미수금·내역·월 같은 말이 들어간 문장은 신규 업체 등록이 아니라고 본다. */
+var VOICE_NEWCUST_REJECT_RE = /(매출|현황|미수금|미수|내역|수금|입금|외상|알려|보여|찾아|검색|요약|리포트|잔액|잔고|합계|전체|월|년|이번달|이번\s*달|지난달|지난\s*달|다음달|다음\s*달)/;
+var VOICE_NEWCUST_STRIP = ['새로운', '신규', '업체', '거래처', '고객', '등록해줘', '등록해', '등록', '추가해줘', '추가해', '추가', '만들어줘', '만들어', '만들', '생성해줘', '생성해', '생성', '넣어줘', '넣어', '해주세요', '해주세', '해줘', '해요', '부탁해요', '부탁해', '부탁', '주세요', '시켜줘요', '시켜줘', '시켜', '처리해줘', '처리해', '처리', '하나', '으로', '오늘날짜', '오늘자', '오늘', '금일', '어제날짜', '어제', '그저께', '그제'];
+var VOICE_NEWCUST_SINGLE = { '새': 1, '해': 1, '줘': 1, '좀': 1, '요': 1, '로': 1, '을': 1, '를': 1, '이': 1, '가': 1, '은': 1, '는': 1, '도': 1, '만': 1, '에': 1, '의': 1, '와': 1, '과': 1 };
+function voiceStripNewCustToken(tok) {
+  var s = String(tok == null ? '' : tok).replace(/^["'(\[]+/, '').replace(/["')\].,!?~]+$/, '');
+  if (!s) return '';
+  var guard = 0, changed = true, i, w;
+  while (changed && guard++ < 16) {
+    changed = false;
+    if (VOICE_NEWCUST_SINGLE[s]) return '';
+    for (i = 0; i < VOICE_NEWCUST_STRIP.length; i++) {
+      w = VOICE_NEWCUST_STRIP[i];
+      if (s.length >= w.length && s.slice(0, w.length) === w) { s = s.slice(w.length); changed = true; break; }
+      if (s.length >= w.length && s.slice(s.length - w.length) === w) { s = s.slice(0, s.length - w.length); changed = true; break; }
+    }
+  }
+  var m = s.match(/^(.+?)(에서|으로|로|을|를|이|가|은|는|도|만|에|의|와|과)$/);
+  if (m && m[1].length >= 2) s = m[1];
+  return s;
+}
+function parseVoiceNewCustomer(text, customers, opts) {
+  opts = opts || {};
+  var raw = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return null;
+  if (VOICE_NEWCUST_REJECT_RE.test(raw)) return null;
+  var parts = raw.split(' ');
+  var hasAmount = false, isNew = false, hasOrg = false, hasStrong = false, hasAction = false;
+  parts.forEach(function (p) {
+    var c = voiceCleanToken(p);
+    if (!c) return;
+    if (isAmountToken(c) != null) hasAmount = true;
+    if (/새로운|신규/.test(c) || c === '새' || /^새(?:업체|거래처|고객|로)/.test(c)) isNew = true;
+    if (/업체|거래처|고객/.test(c)) hasOrg = true;
+    if (/등록|추가|만들|생성/.test(c)) hasStrong = true;
+    if (/등록|추가|만들|생성|넣어|해줘|해주세|해요|부탁|시켜|처리/.test(c) || c === '해' || c === '줘') hasAction = true;
+  });
+  if (hasAmount) return null;
+  var intent = isNew || hasStrong || (hasOrg && hasAction);
+  if (!intent) return null;
+  var nameParts = [];
+  parts.forEach(function (p) {
+    var c = voiceStripNewCustToken(p);
+    if (c) nameParts.push(c);
+  });
+  var name = nameParts.join('').trim();
+  if (!name) return null;
+  var nn = voiceNorm(name), hit = null;
+  (customers || []).forEach(function (c) {
+    if (!hit && voiceNorm(c.name) === nn) hit = c;
+  });
+  if (!hit) {
+    var hits = voiceFindCustHits(customers, name);
+    if (hits.length === 1) hit = hits[0];
+  }
+  return { raw: raw, name: name, existingId: hit ? hit.id : '', existingName: hit ? hit.name : '' };
+}
+
+/* --- 거래 입력 의도 판단: 금액이 있고, 조회 질문(매출·현황·미수금…)이 아니면 거래 입력 --- */
+var VOICE_TX_LOOKUP_RE = /(매출|현황|내역|미수금|미수|잔액|잔고|요약|리포트|알려|보여|찾아|검색|합계|전체\s*매출|총\s*매출)/;
+var VOICE_TX_VERB_RE = /(넣어|입력|적어|올려|기록|기장|잡아|달아|써줘|입금했|완납|완불|외상)/;
+function voiceIsTxIntent(text, customers, opts) {
+  var raw = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return false;
+  var hasAmount = false;
+  raw.split(' ').forEach(function (p) {
+    if (isAmountToken(voiceCleanToken(p)) != null) hasAmount = true;
+  });
+  if (!hasAmount) return false;
+  if (VOICE_TX_LOOKUP_RE.test(raw) && !VOICE_TX_VERB_RE.test(raw)) return false;
+  return true;
+}
+
+/* 말 한마디의 의도: 거래 입력(tx) · 새 업체 등록(newcust) · 현황 찾기(query) */
+function classifyVoiceText(text, customers, opts) {
+  var raw = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!raw) return { intent: 'empty' };
+  var nc = parseVoiceNewCustomer(raw, customers, opts);
+  if (nc) return { intent: 'newcust', newCust: nc };
+  if (voiceIsTxIntent(raw, customers, opts)) return { intent: 'tx' };
+  return { intent: 'query' };
 }
 
 /* 한 업체의 해당 월 말로 찾기 결과 요약 (화면 표시용 숫자 묶음) */
@@ -1588,18 +1686,42 @@ function makeDemoData(todayIn) {
 
   /* ---------- 말로 입력 (입력 탭 상단) ---------- */
   function voiceCardHTML() {
-    var h = '<div class="card voice-card" id="voiceTxCard">';
-    h += '<div class="form-head"><div class="card-title">말로 거래 입력</div>' + (ui.voiceTx ? '<button type="button" class="linkbtn" data-act="voiceTxClear">지우기</button>' : '') + '</div>';
-    h += '<button type="button" class="btn key big voice-big" data-act="voiceTx" aria-pressed="false">' + glyph('mic') + '<span class="v-label" data-idle="말로 입력">말로 입력</span></button>';
-    h += '<div class="voice-row"><input id="voiceTxText" class="field" type="text" value="' + esc(ui.voiceTxText) + '" placeholder="예) 신녕상회 고추 10근 7만원 · 성원정 만삼천원" aria-label="말로 입력한 문장" enterkeyhint="done" autocomplete="off">';
+    var h = '<div class="card voice-card voice-card-compact" id="voiceTxCard">';
+    h += '<div class="form-head"><div class="card-title">말로 입력</div>' + (ui.voiceTx ? '<button type="button" class="linkbtn" data-act="voiceTxClear">지우기</button>' : '') + '</div>';
+    h += '<div class="hint">맨 위 [🎤 말로 하기] 버튼에서도 업체 등록·거래 입력·현황 찾기가 모두 돼요. 여기서는 이 탭에서 말해 바로 채울 때 씁니다. 저장은 직접 [저장]을 눌러야 해요.</div>';
+    h += '<button type="button" class="btn key voice-big voice-compact-btn" data-act="voiceTx" aria-pressed="false">' + glyph('mic') + '<span class="v-label" data-idle="말로 입력">말로 입력</span></button>';
+    h += '<div class="voice-row"><input id="voiceTxText" class="field" type="text" value="' + esc(ui.voiceTxText) + '" placeholder="예) 신녕상회 고추 10근 7만원 · 새로운 업체 동원쌈" aria-label="말로 입력한 문장" enterkeyhint="done" autocomplete="off">';
     h += '<button type="button" class="btn fill voice-go" data-act="voiceTxParse" aria-label="이 문장 장부 입력칸에 채우기">' + glyph('check') + '<span>채우기</span></button></div>';
     h += '<div id="voiceTxStatus" class="hint voice-status" role="status" aria-live="polite"></div>';
     if (ui.voiceTx) h += voiceBannerHTML(ui.voiceTx);
-    h += '<div class="hint">말하거나 직접 적고 [채우기]를 누르면 아래 입력칸에 자동으로 채워요. 「성원정 오늘날짜로 만삼천원 넣어줘」처럼 품목 없이 말해도 돼요. 저장은 직접 [저장]을 눌러야 해요.</div>';
     h += '</div>';
     return h;
   }
   function voiceBannerHTML(vt) {
+    if (vt && vt.newCust) {
+      var nc = vt.newCust;
+      var hn = '';
+      if (nc.added && nc.existing) {
+        hn += '<div class="vbanner" id="voiceTxBanner" role="status">';
+        hn += '<div class="vb-title">이미 등록된 업체예요 — 업체 칸에 선택해 두었어요</div>';
+        hn += '<div class="vb-line">업체 「' + esc(nc.name) + '」</div>';
+        hn += '<div class="vb-msg">거래 내용을 이어서 입력하고 [저장]을 눌러 주세요.</div>';
+        hn += '</div>';
+      } else if (nc.added) {
+        hn += '<div class="vbanner" id="voiceTxBanner" role="status">';
+        hn += '<div class="vb-title">업체 「' + esc(nc.name) + '」를 추가했어요 — 이제 거래를 입력하세요</div>';
+        hn += '<div class="vb-line">새 업체 「' + esc(nc.name) + '」 등록 완료</div>';
+        hn += '<div class="vb-msg">아래 입력칸에 품목·금액을 넣고 [저장]을 누르면 거래가 기록돼요.</div>';
+        hn += '</div>';
+      } else {
+        hn += '<div class="vbanner" id="voiceTxBanner" role="status">';
+        hn += '<div class="vb-title">새 업체로 알아들었어요 — 확인 후 [이 업체 추가]를 누르세요</div>';
+        hn += '<div class="vb-line">새 업체 「' + esc(nc.name) + '」</div>';
+        hn += '<div class="vb-msg">아래 새 업체 이름 칸에 채워 두었어요. 이름이 맞으면 [이 업체 추가]를 누르고, 거래 내용을 입력한 뒤 [저장]을 눌러 주세요.</div>';
+        hn += '</div>';
+      }
+      return hn;
+    }
     var r = vt && vt.r;
     if (!r) return '';
     var warns = (r.warnings || []).slice();
@@ -1677,6 +1799,43 @@ function makeDemoData(todayIn) {
     var t = squeezeSpeech(text);
     if (!t) { toast('먼저 단추를 눌러 말하거나 문장을 적어 주세요'); return; }
     ui.voiceTxText = t;
+    /* 금액 없이 새 업체 등록만 말한 경우: ＋ 새 업체 추가 + 이름 채우기 + [이 업체 추가] 안내 */
+    var nc = parseVoiceNewCustomer(t, S.customers, {});
+    if (nc) { handleVoiceNewCustForm(nc, t); return; }
+    runVoiceTxParse(t);
+  }
+
+  /* 입력 탭 [말로 입력]에서 새 업체 등록만 말했을 때 */
+  function handleVoiceNewCustForm(nc, t) {
+    var f = ui.form;
+    ui.onboardDismissed = true;
+    if (nc.existingId) {
+      var ec = getCust(nc.existingId);
+      if (ec) {
+        f.editId = null; f.custId = ec.id; f.newCustName = ''; f.newCustPhone = '';
+        ui.voiceTx = { text: t, newCust: { name: ec.name, existing: true, added: true } };
+        rerenderTab();
+        setTimeout(function () { var b = $('voiceTxBanner'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' }); }, 40);
+        toast('이미 등록된 업체예요 — 「' + ec.name + '」를 선택했어요');
+        return;
+      }
+    }
+    f.editId = null; f.date = todayStr(); f.custId = '__new__'; f.newCustName = nc.name; f.newCustPhone = '';
+    f.item = ''; f.qty = '1'; f.unitPrice = ''; f.total = ''; f.totalManual = false;
+    f.payMode = 'full'; f.partialPaid = ''; f.note = '';
+    ui.voiceTx = { text: t, newCust: { name: nc.name, existing: false, added: false } };
+    rerenderTab();
+    setTimeout(function () {
+      var b = $('voiceTxBanner'); if (b && b.scrollIntoView) b.scrollIntoView({ block: 'center' });
+      var n = $('newCustName'); if (n) try { n.focus({ preventScroll: true }); } catch (e) {}
+    }, 40);
+    toast('새 업체 「' + nc.name + '」 — 아래 [이 업체 추가]를 눌러 등록하세요');
+  }
+
+  /* 거래 입력으로 알아들은 문장을 입력 폼에 채운다 (자동 저장 없음) */
+  function runVoiceTxParse(text) {
+    var t = squeezeSpeech(text);
+    if (!t) return;
     var r = parseVoiceTx(t, S.customers, { today: todayStr() });
     var vt = { text: t, r: r };
     ui.voiceTx = vt;
@@ -1723,10 +1882,45 @@ function makeDemoData(todayIn) {
     if (!showCust) return inner;
     return inner.replace('<span class="lr-title">', '<span class="lr-title">' + esc(custNameOf(S.customers, r.obj.custId)) + ' · ');
   }
+  /* ＋ 새 업체 등록 카드 (맨 위 [말로 하기]에서 "새로운 업체 해 줘 동원쌈"처럼 말했을 때) */
+  function newCustPanelHTML(f) {
+    var h = '';
+    if (f.savedId) {
+      var sc = getCust(f.savedId);
+      var sname = sc ? sc.name : (f.savedName || f.name || '');
+      h += '<div class="card find-top" id="newCustCard">';
+      h += '<div class="find-head"><div class="find-head-main"><div class="find-title" id="newCustTitle">새 업체를 등록했어요</div><div class="find-month">장부에 업체를 추가했어요</div></div><button type="button" class="linkbtn" data-act="closeFind">닫기</button></div>';
+      h += '<div class="confirm-text">「' + esc(sname) + '」 업체를 등록했어요. 이제 거래를 입력하거나 현황을 볼 수 있어요.</div>';
+      h += '<div class="btn-row wrap">';
+      h += '<button type="button" class="btn key" data-act="newCustStartTx" data-id="' + esc(f.savedId) + '">이 업체로 거래 입력</button>';
+      h += '<button type="button" class="btn fill" data-act="newCustViewSummary" data-id="' + esc(f.savedId) + '">업체 현황 보기</button>';
+      h += '</div>';
+      h += '<div class="hint">맨 위 [🎤 말로 하기]에 「' + esc(sname) + ' 고추 10근 7만원 외상」처럼 말하면 거래가 바로 채워져요.</div>';
+      h += '</div>';
+      return h;
+    }
+    if (f.existingId) {
+      h += '<div class="card find-top" id="newCustCard">';
+      h += '<div class="find-head"><div class="find-head-main"><div class="find-title" id="newCustTitle">이미 등록된 업체예요</div><div class="find-month">「' + esc(f.existingName) + '」은(는) 장부에 이미 있어요</div></div><button type="button" class="linkbtn" data-act="closeFind">닫기</button></div>';
+      h += '<div class="confirm-text">「' + esc(f.existingName) + '」 업체는 이미 등록되어 있어요. 새로 만들지 않고 바로 현황을 보여 드릴게요.</div>';
+      h += '<div class="btn-row wrap"><button type="button" class="btn key" data-act="findPickCust" data-id="' + esc(f.existingId) + '">' + esc(f.existingName) + ' 현황 보기</button><button type="button" class="btn fill" data-act="closeFind">닫기</button></div>';
+      h += '</div>';
+      return h;
+    }
+    h += '<div class="card find-top" id="newCustCard">';
+    h += '<div class="find-head"><div class="find-head-main"><div class="find-title" id="newCustTitle">＋ 새 업체 등록</div><div class="find-month">말씀하신 문장에서 업체 이름을 찾았어요</div></div><button type="button" class="linkbtn" data-act="closeFind">닫기</button></div>';
+    h += '<label class="fld"><span class="fld-label">업체 이름</span><input class="field" id="newCustRegName" type="text" value="' + esc(f.name) + '" placeholder="예) 동원쌈" aria-label="새 업체 이름" enterkeyhint="done" autocomplete="off"></label>';
+    h += '<div class="hint">틀린 글자가 있으면 손으로 고친 뒤 [업체 등록하기]를 누르세요. 한 번 누르면 바로 저장돼요.</div>';
+    h += '<button type="button" class="btn key big" data-act="newCustRegister">업체 등록하기</button>';
+    h += '<div class="btn-row wrap"><button type="button" class="btn fill" data-act="closeFind">취소</button></div>';
+    h += '</div>';
+    return h;
+  }
   function findPanelHTML() {
     var f = ui.find;
     if (!f) return '';
     var h = '';
+    if (f.mode === 'newcust') return newCustPanelHTML(f);
     if (f.candidates && f.candidates.length) {
       h += '<div class="card find-top">';
       h += '<div class="find-head"><div class="find-head-main"><div class="find-title">어느 업체인가요?</div><div class="find-month">' + (f.suggested ? '비슷한 이름의 업체가 있어요' : '「' + esc(f.custQuery || f.raw) + '」에 맞는 업체가 여러 곳이에요') + '</div></div><button type="button" class="linkbtn" data-act="closeFind">닫기</button></div>';
@@ -1741,7 +1935,8 @@ function makeDemoData(todayIn) {
       h += '<div class="card find-top">';
       h += '<div class="find-head"><div class="find-head-main"><div class="find-title">업체를 찾지 못했어요</div></div><button type="button" class="linkbtn" data-act="closeFind">닫기</button></div>';
       h += '<div class="confirm-text">등록된 업체 중 \'' + esc(f.custQuery || f.raw) + '\'를 찾지 못했어요.</div>';
-      h += '<div class="hint">업체 이름을 다시 말하거나 업체별 화면에서 이름을 확인해 주세요.</div>';
+      h += '<div class="hint">업체 이름을 다시 말하거나, 새 업체라면 아래 버튼으로 바로 등록해 주세요.</div>';
+      h += '<div class="btn-row wrap"><button type="button" class="btn key" data-act="notFoundNewCust">＋ 이 이름으로 새 업체 추가하기</button></div>';
       h += '<div class="btn-row wrap"><button type="button" class="btn fill" data-act="findAllMonth">' + esc(monthLabel(f.month || ui.month)) + ' 전체 현황 보기</button></div>';
       h += '</div>';
       return h;
@@ -1804,6 +1999,41 @@ function makeDemoData(todayIn) {
     if (b && b.value !== ui.findText) b.value = ui.findText;
   }
   function mirrorFindText() { syncFindInputs(); }
+  /* 맨 위 [🎤 말로 하기] 버튼·말로 입력칸·찾기 카드에서 한 번에 처리 (스마트 라우팅):
+     ① 거래 입력(금액이 있는 말) → 입력 탭으로 이동해 폼 채우기 (자동 저장 없음)
+     ② 새 업체 등록 → ＋ 새 업체 등록 카드 (이름 수정 가능 + [업체 등록하기])
+     ③ 그 밖에는 기존 업체·월별 현황 찾기 (parseVoiceQuery) */
+  function runVoiceQuery(text) {
+    var t = squeezeSpeech(text);
+    if (!t) { toast('업체 이름이나 달을 말하거나 적어 주세요'); return; }
+    ui.findText = t;
+    syncFindInputs();
+    var cls = classifyVoiceText(t, S.customers, { nowYm: NOW_YM, month: ui.month, today: todayStr() });
+    if (cls.intent === 'tx') {
+      ui.find = null; ui.monthPicker = false;
+      ui.tab = 'input'; ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null;
+      ui.voiceTxText = t;
+      renderAll();
+      runVoiceTxParse(t);
+      return;
+    }
+    if (cls.intent === 'newcust') {
+      var nc = cls.newCust;
+      ui.monthPicker = false;
+      ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null;
+      ui.find = {
+        raw: t, mode: 'newcust', name: nc.name, existingId: nc.existingId || '', existingName: nc.existingName || '',
+        savedId: '', savedName: '', month: ui.month, custId: '', custName: '', custQuery: '', candidates: [],
+        notFound: false, scope: 'all', intent: 'all', suggested: false
+      };
+      renderAll();
+      window.scrollTo(0, 0);
+      if (nc.existingId) toast('이미 등록된 업체예요 — 「' + nc.existingName + '」');
+      else toast('새 업체 「' + nc.name + '」 — [업체 등록하기]를 눌러 주세요');
+      return;
+    }
+    handleFindText(t);
+  }
   function handleFindText(text) {
     var t = squeezeSpeech(text);
     if (!t) { toast('업체 이름이나 달을 말하거나 적어 주세요'); return; }
@@ -1868,8 +2098,8 @@ function makeDemoData(todayIn) {
     if (!finp) return null;
     return {
       kind: 'find', input: finp, statusEl: useCard ? $('findStatus') : $('quickStatus'),
-      done: function (text) { handleFindText(text); },
-      listenStatus: '말씀하세요. 다 말하고 버튼을 누르거나 잠시 멈추면 찾아드려요'
+      done: function (text) { runVoiceQuery(text); },
+      listenStatus: '말씀하세요. 다 말하고 버튼을 누르거나 잠시 멈추면 처리해 드려요'
     };
   }
   function voiceButtons() {
@@ -2569,6 +2799,7 @@ function makeDemoData(todayIn) {
     if (ui.voiceTx && ui.voiceTx.r && ui.voiceTx.r.isNewCust && !ui.voiceTx.r.custId) {
       ui.voiceTx.r.custId = c.id; ui.voiceTx.r.isNewCust = false;
     }
+    if (ui.voiceTx && ui.voiceTx.newCust) { ui.voiceTx.newCust.name = name; ui.voiceTx.newCust.added = true; }
     rerenderTab();
     toast('업체 「' + name + '」를 추가했어요');
     var itemEl = document.querySelector('[data-bind="form.item"]');
@@ -2746,12 +2977,13 @@ function makeDemoData(todayIn) {
       case 'voiceFindQuick': startVoice('find', 'quick'); break;
       case 'voiceTxParse': handleVoiceTxText((($('voiceTxText') || {}).value) || ui.voiceTxText); break;
       case 'voiceTxClear': ui.voiceTx = null; ui.voiceTxText = ''; rerenderTab(); toast('말로 적은 내용을 지웠어요'); break;
-      case 'findRun': handleFindText(ui.findText); break;
+      case 'findRun': runVoiceQuery(ui.findText); break;
       case 'closeFind': ui.find = null; renderAll(); break;
       case 'findPickCust': {
         var pf = ui.find;
         var pc = getCust(id);
         if (!pf || !pc) break;
+        pf.mode = ''; pf.existingId = ''; pf.existingName = ''; pf.savedId = ''; pf.savedName = '';
         pf.custId = pc.id; pf.custName = pc.name; pf.scope = 'cust'; pf.candidates = []; pf.notFound = false; pf.custQuery = ''; pf.suggested = false;
         renderAll(); window.scrollTo(0, 0);
         break;
@@ -2760,6 +2992,69 @@ function makeDemoData(todayIn) {
         ui.find = { raw: '', month: ui.month, scope: 'all', candidates: [], notFound: false, custId: '', custName: '', custQuery: '', suggested: false };
         renderAll(); window.scrollTo(0, 0);
         break;
+      /* ＋ 새 업체 등록 카드 */
+      case 'notFoundNewCust': {
+        var fnf = ui.find;
+        if (!fnf) break;
+        var sugg = fnf.custQuery || '';
+        if (!sugg) {
+          var tks = String(fnf.raw || '').split(' '), keep = [];
+          tks.forEach(function (tk) { if (tk && VOICE_QUERY_STOP.indexOf(tk) < 0) keep.push(tk); });
+          sugg = keep.join('');
+        }
+        ui.find = {
+          raw: fnf.raw, mode: 'newcust', name: sugg, existingId: '', existingName: '', savedId: '', savedName: '',
+          month: ui.month, custId: '', custName: '', custQuery: '', candidates: [], notFound: false, scope: 'all', intent: 'all', suggested: false
+        };
+        renderAll(); window.scrollTo(0, 0);
+        break;
+      }
+      case 'newCustRegister': {
+        var fnc = ui.find;
+        if (!fnc || fnc.mode !== 'newcust') break;
+        var regInp = $('newCustRegName');
+        var nm = ((regInp ? regInp.value : fnc.name) || '').replace(/\s+/g, ' ').trim();
+        if (!nm) { toast('업체 이름을 입력해 주세요'); if (regInp) regInp.focus(); break; }
+        fnc.name = nm;
+        var nn2 = voiceNorm(nm), dup = null;
+        for (var di = 0; di < S.customers.length; di++) {
+          if (voiceNorm(S.customers[di].name) === nn2) { dup = S.customers[di]; break; }
+        }
+        if (dup) {
+          fnc.existingId = dup.id; fnc.existingName = dup.name;
+          renderAll();
+          toast('이미 등록된 업체예요 — 「' + dup.name + '」');
+          break;
+        }
+        var ncNew = { id: newId('c'), name: nm, phone: '', memo: '', createdAt: Date.now() };
+        putItem('cust', ncNew);
+        fnc.existingId = ''; fnc.existingName = '';
+        fnc.savedId = ncNew.id; fnc.savedName = nm;
+        renderAll();
+        toast('업체 「' + nm + '」를 등록했어요');
+        break;
+      }
+      case 'newCustStartTx': {
+        var cst = getCust(id);
+        if (!cst) break;
+        ui.find = null; ui.tab = 'input'; ui.monthPicker = false;
+        ui.openCust = null; ui.collect = null; ui.openRow = null; ui.convert = null; ui.editingPay = null;
+        resetForm(false);
+        ui.form.custId = cst.id; ui.form.newCustName = ''; ui.form.date = todayStr();
+        ui.voiceTx = null; ui.voiceTxText = '';
+        ui.onboardDismissed = true;
+        renderAll(); window.scrollTo(0, 0);
+        toast('「' + cst.name + '」 거래를 입력해 주세요');
+        setTimeout(function () { var it = document.querySelector('[data-bind="form.item"]'); if (it) it.focus(); }, 60);
+        break;
+      }
+      case 'newCustViewSummary': {
+        var cvs = getCust(id);
+        if (!cvs) break;
+        ui.find = { raw: '', month: ui.month, scope: 'cust', custId: cvs.id, custName: cvs.name, custQuery: '', candidates: [], notFound: false, intent: 'all', suggested: false, mode: '', existingId: '', existingName: '', savedId: '', savedName: '' };
+        renderAll(); window.scrollTo(0, 0);
+        break;
+      }
       case 'findCollect': {
         var fcc = getCust(id);
         if (!fcc) break;
@@ -3008,6 +3303,7 @@ function makeDemoData(todayIn) {
     if (t.id === 'logSearch') { ui.logSearch = t.value; renderLogList(); return; }
     if (t.id === 'billPreview') { ui.manage.billText = t.value; return; }
     if (t.id === 'voiceTxText') { ui.voiceTxText = t.value; return; }
+    if (t.id === 'newCustRegName') { if (ui.find && ui.find.mode === 'newcust') ui.find.name = t.value; return; }
     if (t.id === 'findText' || t.id === 'quickFindText') { ui.findText = t.value; syncFindInputs(); return; }
     var el = t.closest ? t.closest('[data-bind]') : null;
     if (!el) return;
@@ -3058,7 +3354,13 @@ function makeDemoData(todayIn) {
     if (!t) return;
     if (e.isComposing) return;
     if (e.key === 'Enter' && t.id === 'voiceTxText') { e.preventDefault(); handleVoiceTxText(t.value); return; }
-    if (e.key === 'Enter' && (t.id === 'findText' || t.id === 'quickFindText')) { e.preventDefault(); handleFindText(t.value); return; }
+    if (e.key === 'Enter' && (t.id === 'findText' || t.id === 'quickFindText')) { e.preventDefault(); runVoiceQuery(t.value); return; }
+    if (e.key === 'Enter' && t.id === 'newCustRegName') {
+      e.preventDefault();
+      var rb = document.querySelector('[data-act="newCustRegister"]');
+      if (rb) rb.click(); else runVoiceQuery(ui.findText);
+      return;
+    }
     if ((e.key === 'Enter' || e.key === ' ') && t.getAttribute && t.getAttribute('data-act') === 'toggleCust') {
       e.preventDefault(); t.click(); return;
     }
